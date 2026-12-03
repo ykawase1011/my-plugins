@@ -10,6 +10,8 @@ ykawase1011 が AI エージェントと仕事を進めるためのスキル集�
 | [my-kaizen](skills/my-kaizen/SKILL.md) | 会話で確定した学びをその場で反映する、または指定された終了済みセッションを振り返り、残っている改善を実行する |
 | [my-soul](skills/my-soul/SKILL.md) | 仕事の目的、優先順位、担当を決める |
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
+| [my-init](skills/my-init/SKILL.md) | 対象の作業ツリーに Git の事前許可を設定する |
+| [my-settings](skills/my-settings/SKILL.md) | Git の操作前に、対象リポジトリの事前許可を読む |
 | [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く |
 | [my-orca](skills/my-orca/SKILL.md) | Orca で待機、引き継ぎ、本人の CLI 入力、片付けを行う |
 | [my-obsidian-knowledge](skills/my-obsidian-knowledge/SKILL.md) | Obsidian に知見と根拠を残し、あとから参照する |
@@ -23,6 +25,8 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-session -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-kaizen -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-soul -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-development -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-init -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-settings -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-orca -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-obsidian-knowledge -g -y
@@ -42,6 +46,12 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -a codex
 
 毎回使う場合は、利用するエージェントのユーザー共通指示に「着手時と完了報告の前に、利用できる場合は `my-session` を使う」と記載します。
 
+## リポジトリごとに Git の事前許可を設定する
+
+`my-init` と `my-settings` を導入し、Python 3.9 以上が使える macOS または Linux で、設定したいリポジトリを開いて `my-init` を指定します。質問の直前か質問カード内に対象のパスが表示されます。コミット、push、デフォルトブランチへの直接 push のうち、未設定の操作ごとに「はい」「いいえ」の順で選択肢が表示されます。「いいえ」を選んだ操作は都度確認します。直接 push の確認を省くには、保存後の push と直接 push の設定が両方 `true` である必要があります。
+
+すべての回答を明示的に送信すると、Git ルートの `.my-skills/settings.json` に保存されます。設定はその作業ツリーだけに適用されます。無回答、部分回答、取消の場合は書き込みません。初回は全項目を選び、再実行時は存在しない項目だけを追加します。既存の値は `null` も含めて保持します。追加できる項目がなければ、質問も書き込みも行いません。`.my-skills/` は Git の除外設定に含め、設定ファイルはローカルに置きます。
+
 ## 個別に更新する
 
 更新したいスキルの行を実行し、新しいセッションで確認します。
@@ -51,6 +61,8 @@ npx --yes skills@1.10.0 update my-session -g
 npx --yes skills@1.10.0 update my-kaizen -g
 npx --yes skills@1.10.0 update my-soul -g
 npx --yes skills@1.10.0 update my-development -g
+npx --yes skills@1.10.0 update my-init -g
+npx --yes skills@1.10.0 update my-settings -g
 npx --yes skills@1.10.0 update my-writing -g
 npx --yes skills@1.10.0 update my-orca -g
 npx --yes skills@1.10.0 update my-obsidian-knowledge -g
