@@ -1,8 +1,64 @@
 # my-plugins
 
-ykawase1011 が AI エージェントと仕事を進めるためのスキル集です。9 本のスキルは個別に導入できます。my-session の手順を自動でモデルに渡したい場合は、任意でプラグインを追加できます。
+ykawase1011 が AI エージェントと仕事を進めるためのスキル集です。
+
+## プラグインを使う
+
+### Claude Code と Codex
+
+Node.js がエージェント起動時の `PATH` にある環境で、使うエージェントの行を実行します。
+
+```sh
+npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target claude-code
+npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
+```
+
+**Codex の初回設定**では、対話セッションの `/hooks` で `my-session@my-plugins` の `SessionStart` を開きます。コマンドと出所を確認し、利用する本人が信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
+
+Claude Code は導入後、Codex は信頼の承認後に新しいセッションを開始します。
+
+[OpenCode 2 の導入手順](#opencode-2) · [9 本のスキルを個別に導入する](#個別に導入する) · [プラグインの更新と解除](#プラグインの更新と解除)
+
+### 手順がモデルに渡るタイミング
+
+| エージェント | hook | 発火と手順の渡し方 |
+| --- | --- | --- |
+| Claude Code | `SessionStart` | 起動・再開・コンテキスト圧縮などでイベントが発生するたびに 1 回。プラグインが有効なら `additionalContext` に手順を入れます。 |
+| Codex | `SessionStart` | 同じくイベントごとに 1 回。プラグインが有効で hook が信頼済みなら `additionalContext` に手順を入れます。 |
+| OpenCode 2 | `context` | エージェントのモデル呼び出し前に毎回。システムメッセージに同じ文面がなければ 1 件追加します。ツール実行後のモデル呼び出しも対象です。 |
+
+どの hook も、[my-session](skills/my-session/SKILL.md) の着手時と完了報告前の手順をまとめて渡します。モデルは依頼ごとに着手時の手順を使い、成果を報告できる段階に達したか、記録や手順の更新が必要かを判断して、許可された範囲で実行します。このプラグインに `Stop` hook はありません。
+
+実装は [Claude Code・Codex の hook 定義](hooks/hooks.json)、[OpenCode 2 のプラグイン](opencode2/index.js)、[両者が使う手順の読み込み処理](hooks/session-context.mjs) を参照してください。
+
+### OpenCode 2
+
+OpenCode 2 のローカルプラグインとして読み込みます。まずリポジトリをクローンします。
+
+```sh
+git clone https://github.com/ykawase1011/my-plugins.git
+```
+
+ユーザー設定の `~/.config/opencode/opencode.json(c)` またはプロジェクトの `opencode.json(c)` を開き、`plugins` 配列にクローン先の `opencode2` ディレクトリの絶対パスを追加します。既存の配列があれば要素だけを追加します。 [OpenCode 2 のプラグイン設定](https://opencode.ai/docs/build/plugins/#load)
+
+```json
+{
+  "plugins": ["/absolute/path/to/my-plugins/opencode2"]
+}
+```
+
+新しいセッションを開始します。常駐サーバーに設定を読み込み直すには `opencode2 reload` を実行します。手動でも `my-session` を指定したい場合は、[個別に導入する](#個別に導入する)の `my-session` の行に `-a opencode` を加えて実行します。
+
+### プラグインの更新と解除
+
+- **Claude Code・Codex**で `plugins` CLI を使った場合は、[導入コマンド](#claude-code-と-codex)をもう一度実行して更新します。
+- **Claude Code の CLI** だけで導入する場合は、`claude plugin marketplace add ykawase1011/my-plugins`、`claude plugin install my-session@my-plugins` の順に実行します。この方法で導入した場合の更新は、`claude plugin marketplace update my-plugins`、`claude plugin update my-session@my-plugins` の順です。
+- **Claude Code・Codex**からプラグインを解除するには、`claude plugin uninstall my-session@my-plugins` または `codex plugin remove my-session@my-plugins` を使います。登録したカタログも解除する場合は、対応する CLI で `plugin marketplace remove my-plugins` を実行します。
+- **OpenCode 2**では、クローン先で `git pull --ff-only` を実行して更新します。解除するには `plugins` 配列から追加したパスを取り除きます。常駐サーバーを使っている場合は設定を読み込み直します。
 
 ## スキルを選ぶ
+
+9 本のスキルはそれぞれ単独で使えます。手順を hook で自動的に渡したい場合は、使うエージェントに[プラグインを追加できます](#プラグインを使う)。
 
 | スキル | 使う場面 |
 | --- | --- |
@@ -44,52 +100,7 @@ npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-writing -g -a code
 
 新しいセッションで、たとえば Codex なら `$my-soul`、Claude Code なら `/my-soul` を指定します。OpenCode 2 ではスキル名を伝えます。Orca CLI や Vault を使う場合は、対象の環境と権限を確認します。
 
-毎回使う場合は、利用するエージェントのユーザー共通指示に「着手時と完了報告の前に、利用できる場合は `my-session` を使う」と記載します。
-
-## プラグインを使う
-
-`npx skills add --skill …` で導入するのはスキルのファイルだけです。自動で手順を渡す機能はプラグインを導入した環境で有効になります。プラグインは、リポジトリの [my-session の正本](skills/my-session/SKILL.md) から手順を読み込みます。共通指示ですでに同じ手順を指定している環境では、案内を重ねたくないときに共通指示かプラグインのどちらかを選べます。
-
-### Claude Code と Codex
-
-Node.js が起動時の `PATH` にあることを確認し、利用するエージェントの行を実行します。
-
-```sh
-npx --yes plugins@1.3.9 discover ykawase1011/my-plugins
-npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target claude-code
-npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
-```
-
-Claude Code では、代わりに `/plugin install my-session --marketplace ykawase1011/my-plugins` で導入できます。導入・更新後は新しいセッションを開始します。
-
-Codex では、対話セッションの `/hooks` を開き、`my-session@my-plugins` の `SessionStart` からコマンドと出所を確認し、利用する本人が信頼を承認します。承認後に新しいセッションを開始します。定義が変わった場合は再度確認します。プラグインが有効で、対象の hook が信頼済みの場合に自動で手順が渡ります。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
-
-両者とも `SessionStart` で着手時と完了報告前の手順を一緒に渡します。完了報告のタイミングの判断と手順の実行はモデルが担当します。
-
-更新は導入時と同じ `npx plugins add` を実行します。Claude Code のネイティブ導入では `claude plugin marketplace update my-plugins`、`claude plugin update my-session@my-plugins` の順に実行します。解除には `claude plugin uninstall my-session@my-plugins` または `codex plugin remove my-session@my-plugins` を使います。登録したカタログも解除する場合は、対応する CLI の `plugin marketplace remove my-plugins` を実行します。
-
-### OpenCode 2
-
-OpenCode 2 ではネイティブのローカルプラグイン設定を使います。手動でも呼べるように、上記の個別導入手順で `my-session` も入れます。
-
-```sh
-git clone https://github.com/ykawase1011/my-plugins.git
-npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-session -g -a opencode -y
-```
-
-ユーザーの `~/.config/opencode/opencode.json(c)`（または対象プロジェクトの `opencode.json(c)`）の `plugins` に、クローンの `opencode2` ディレクトリの絶対パスを追記します。既存の設定には配列の要素だけを追加します。 [OpenCode 2 のプラグイン設定](https://opencode.ai/v2/docs/build/plugins/)
-
-```json
-{
-  "plugins": ["/absolute/path/to/my-plugins/opencode2"]
-}
-```
-
-新しいセッションを起動します。常駐サーバーを利用していて設定が反映されない場合は、`opencode2 reload` で読み込み直すか、`opencode2 --standalone` で確認します。`context` hook がモデル呼び出し前に両方の手順をシステムメッセージへ加えます。同じメッセージがすでに含まれている場合は追加しません。
-
-更新はクローン先で `git pull --ff-only` を実行し、プラグインを読み込み直します。解除は `plugins` から追加したパスを取り除き、設定を読み込み直します。
-
-プラグインはモデルに手順を渡し、完了・質問・中断の判定はモデルに委ねます。hook は案件記録や Git の書き込み、Vault の探索、プロンプトの記録を行いません。
+個別に導入した `my-session` を毎回使いたい場合は、エージェントのユーザー共通指示に「着手時と完了報告の前に、利用できる場合は `my-session` を使う」と記載します。
 
 ## リポジトリごとに Git の事前許可を設定する
 
@@ -114,6 +125,8 @@ npx --yes skills@1.10.0 update my-writing -g
 npx --yes skills@1.10.0 update my-orca -g
 npx --yes skills@1.10.0 update my-obsidian-knowledge -g
 ```
+
+個別に導入したスキルを解除するには、対象の名前を指定します。たとえば `npx --yes skills@1.10.0 remove my-session -g` を実行します。
 
 ## 公開版と手元の導入内容をそろえる
 
