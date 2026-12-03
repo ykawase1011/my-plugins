@@ -27,9 +27,15 @@ Claude Code は導入後、Codex は信頼の承認後に新しいセッショ�
 | Codex | `SessionStart` | 同じくイベントごとに 1 回。プラグインが有効で hook が信頼済みなら `additionalContext` に手順を入れます。 |
 | OpenCode 2 | `context` | エージェントのモデル呼び出し前に毎回。システムメッセージに同じ文面がなければ 1 件追加します。ツール実行後のモデル呼び出しも対象です。 |
 
-どの hook も、[my-session](skills/my-session/SKILL.md) の着手時と完了報告前の手順をまとめて渡します。モデルは依頼ごとに着手時の手順を使い、成果を報告できる段階に達したか、記録や手順の更新が必要かを判断して、許可された範囲で実行します。このプラグインに `Stop` hook はありません。
+### 応答を終えるときの改善
 
-実装は [Claude Code・Codex の hook 定義](hooks/hooks.json)、[OpenCode 2 のプラグイン](opencode2/index.js)、[両者が使う手順の読み込み処理](hooks/session-context.mjs) を参照してください。
+Claude Code と Codex は上表のタイミングで `my-session` の手順を読み、各ターンの `Stop` で一度だけ [my-kaizen](skills/my-kaizen/SKILL.md) をモデルに渡して応答を続けます。Codex では `/hooks` で `Stop` のコマンドも確認し、信頼してください。
+
+OpenCode 2 はユーザーの入力を受けた後、モデルの作業が終わって待機に入る直前（`experimental.idle`）に同じ確認を一度だけ追加します。自分のセッションにバックグラウンド作業がある間は確認を待ちます。
+
+本人とのやり取りで決まり、まだ反映していない改善があれば、元の依頼で許可された範囲で反映します。更新不要でも確認のためのモデル呼び出しは発生します。確認待ち・停止の指示は尊重し、過去セッションの横断調査は本人が対象を指定したときに行います。
+
+実装は [Claude Code・Codex の hook 定義](hooks/hooks.json)と [OpenCode 2 プラグイン](opencode2/index.js)で確認できます。
 
 ### OpenCode 2
 

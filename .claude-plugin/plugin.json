@@ -1,6 +1,8 @@
 {
   "name": "my-session",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Load the my-session workflow for starting work and preparing completion reports.",
-  "author": {"name": "ykawase1011"}
+  "author": {
+    "name": "ykawase1011"
+  }
 }
