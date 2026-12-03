@@ -33,28 +33,22 @@ Claude Code は導入後、Codex は信頼の承認後に新しいセッショ�
 
 ### OpenCode 2
 
-OpenCode 2 のローカルプラグインとして読み込みます。まずリポジトリをクローンします。
+初回は GitHub からプラグインを追加します。
 
 ```sh
-git clone https://github.com/ykawase1011/my-plugins.git
+opencode2 plugin add github:ykawase1011/my-plugins
 ```
 
-ユーザー設定の `~/.config/opencode/opencode.json(c)` またはプロジェクトの `opencode.json(c)` を開き、`plugins` 配列にクローン先の `opencode2` ディレクトリの絶対パスを追加します。既存の配列があれば要素だけを追加します。 [OpenCode 2 のプラグイン設定](https://opencode.ai/docs/build/plugins/#load)
+以後は `opencode2 plugin update` で、導入済みのパッケージプラグインをまとめて更新できます。起動中のサーバーにも変更を反映するには `opencode2 reload` を使います。
 
-```json
-{
-  "plugins": ["/absolute/path/to/my-plugins/opencode2"]
-}
-```
-
-新しいセッションを開始します。常駐サーバーに設定を読み込み直すには `opencode2 reload` を実行します。手動でも `my-session` を指定したい場合は、[個別に導入する](#個別に導入する)の `my-session` の行に `-a opencode` を加えて実行します。
+以前の手順でローカルの `opencode2` フォルダを登録した場合は、導入後に設定の `plugins` 配列からそのパスだけを外してください。スキルを個別に選びたい場合は[個別の導入手順](#個別に導入する)を参照してください。
 
 ### プラグインの更新と解除
 
 - **Claude Code・Codex**で `plugins` CLI を使った場合は、[導入コマンド](#claude-code-と-codex)をもう一度実行して更新します。
 - **Claude Code の CLI** だけで導入する場合は、`claude plugin marketplace add ykawase1011/my-plugins`、`claude plugin install my-session@my-plugins` の順に実行します。この方法で導入した場合の更新は、`claude plugin marketplace update my-plugins`、`claude plugin update my-session@my-plugins` の順です。
 - **Claude Code・Codex**からプラグインを解除するには、`claude plugin uninstall my-session@my-plugins` または `codex plugin remove my-session@my-plugins` を使います。登録したカタログも解除する場合は、対応する CLI で `plugin marketplace remove my-plugins` を実行します。
-- **OpenCode 2**では、クローン先で `git pull --ff-only` を実行して更新します。解除するには `plugins` 配列から追加したパスを取り除きます。常駐サーバーを使っている場合は設定を読み込み直します。
+- **OpenCode 2**で更新するには `opencode2 plugin update`、このプラグインを解除するには `opencode2 plugin remove github:ykawase1011/my-plugins` を実行します。
 
 ## スキルを選ぶ
 

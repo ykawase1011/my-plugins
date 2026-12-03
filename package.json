@@ -1,0 +1,14 @@
+{
+  "name": "my-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./opencode2/index.js"
+  },
+  "files": [
+    "opencode2/index.js",
+    "hooks/session-context.mjs",
+    "skills/my-session/SKILL.md"
+  ]
+}
