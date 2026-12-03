@@ -1,6 +1,6 @@
-# my-skills
+# my-plugins
 
-ykawase1011 が AI エージェントと仕事を進めるためのスキル集です。
+ykawase1011 が AI エージェントと仕事を進めるためのスキル集です。9 本のスキルは個別に導入できます。my-session の手順を自動でモデルに渡したい場合は、任意でプラグインを追加できます。
 
 ## スキルを選ぶ
 
@@ -21,15 +21,15 @@ ykawase1011 が AI エージェントと仕事を進めるためのスキル集�
 Node.js 22.20.0 以上で、使いたいスキルの行を実行します。Vercel の skills CLI 1.10.0 がユーザー環境に導入します。
 
 ```sh
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-session -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-kaizen -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-soul -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-development -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-init -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-settings -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-orca -g -y
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-obsidian-knowledge -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-session -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-kaizen -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-soul -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-development -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-init -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-settings -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-writing -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-orca -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-obsidian-knowledge -g -y
 ```
 
 実行元のエージェントを識別できる場合は、そのエージェントと共通の `~/.agents/skills` が対象です。実行元が分からない場合は、設定ディレクトリなどから導入先を検出し、検出がゼロなら CLI が扱う全エージェントを対象にします。
@@ -37,7 +37,7 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-obsidian-knowledge 
 Codex、Claude Code、OpenCode 2 の3つに導入する場合は、`-a` で明示できます。OpenCode 2 の起動名が `opencode2` でも、skills CLI の指定名は `opencode` です。
 
 ```sh
-npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -a codex claude-code opencode -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-writing -g -a codex claude-code opencode -y
 ```
 
 この例では Codex と OpenCode 2 が `~/.agents/skills` を読み、Claude Code は `~/.claude/skills` から同じファイルを参照します。導入済みの一覧は `npx --yes skills@1.10.0 list -g` で確認できます。
@@ -45,6 +45,51 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -a codex
 新しいセッションで、たとえば Codex なら `$my-soul`、Claude Code なら `/my-soul` を指定します。OpenCode 2 ではスキル名を伝えます。Orca CLI や Vault を使う場合は、対象の環境と権限を確認します。
 
 毎回使う場合は、利用するエージェントのユーザー共通指示に「着手時と完了報告の前に、利用できる場合は `my-session` を使う」と記載します。
+
+## プラグインを使う
+
+`npx skills add --skill …` で導入するのはスキルのファイルだけです。自動で手順を渡す機能はプラグインを導入した環境で有効になります。プラグインは、リポジトリの [my-session の正本](skills/my-session/SKILL.md) から手順を読み込みます。共通指示ですでに同じ手順を指定している環境では、案内を重ねたくないときに共通指示かプラグインのどちらかを選べます。
+
+### Claude Code と Codex
+
+Node.js が起動時の `PATH` にあることを確認し、利用するエージェントの行を実行します。
+
+```sh
+npx --yes plugins@1.3.9 discover ykawase1011/my-plugins
+npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target claude-code
+npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
+```
+
+Claude Code では、代わりに `/plugin install my-session --marketplace ykawase1011/my-plugins` で導入できます。導入・更新後は新しいセッションを開始します。
+
+Codex では、対話セッションの `/hooks` を開き、`my-session@my-plugins` の `SessionStart` からコマンドと出所を確認し、利用する本人が信頼を承認します。承認後に新しいセッションを開始します。定義が変わった場合は再度確認します。プラグインが有効で、対象の hook が信頼済みの場合に自動で手順が渡ります。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
+
+両者とも `SessionStart` で着手時と完了報告前の手順を一緒に渡します。完了報告のタイミングの判断と手順の実行はモデルが担当します。
+
+更新は導入時と同じ `npx plugins add` を実行します。Claude Code のネイティブ導入では `claude plugin marketplace update my-plugins`、`claude plugin update my-session@my-plugins` の順に実行します。解除には `claude plugin uninstall my-session@my-plugins` または `codex plugin remove my-session@my-plugins` を使います。登録したカタログも解除する場合は、対応する CLI の `plugin marketplace remove my-plugins` を実行します。
+
+### OpenCode 2
+
+OpenCode 2 ではネイティブのローカルプラグイン設定を使います。手動でも呼べるように、上記の個別導入手順で `my-session` も入れます。
+
+```sh
+git clone https://github.com/ykawase1011/my-plugins.git
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-session -g -a opencode -y
+```
+
+ユーザーの `~/.config/opencode/opencode.json(c)`（または対象プロジェクトの `opencode.json(c)`）の `plugins` に、クローンの `opencode2` ディレクトリの絶対パスを追記します。既存の設定には配列の要素だけを追加します。 [OpenCode 2 のプラグイン設定](https://opencode.ai/v2/docs/build/plugins/)
+
+```json
+{
+  "plugins": ["/absolute/path/to/my-plugins/opencode2"]
+}
+```
+
+新しいセッションを起動します。常駐サーバーを利用していて設定が反映されない場合は、`opencode2 reload` で読み込み直すか、`opencode2 --standalone` で確認します。`context` hook がモデル呼び出し前に両方の手順をシステムメッセージへ加えます。同じメッセージがすでに含まれている場合は追加しません。
+
+更新はクローン先で `git pull --ff-only` を実行し、プラグインを読み込み直します。解除は `plugins` から追加したパスを取り除き、設定を読み込み直します。
+
+プラグインはモデルに手順を渡し、完了・質問・中断の判定はモデルに委ねます。hook は案件記録や Git の書き込み、Vault の探索、プロンプトの記録を行いません。
 
 ## リポジトリごとに Git の事前許可を設定する
 
@@ -55,6 +100,8 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -a codex
 ## 個別に更新する
 
 更新したいスキルの行を実行し、新しいセッションで確認します。
+
+旧リポジトリ名 `ykawase1011/my-skills` から導入済みの場合は、初回だけ「[個別に導入する](#個別に導入する)」の該当行を再実行し、導入元を `ykawase1011/my-plugins` に切り替えてください。
 
 ```sh
 npx --yes skills@1.10.0 update my-session -g

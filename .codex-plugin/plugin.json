@@ -1,0 +1,6 @@
+{
+  "name": "my-session",
+  "version": "1.0.0",
+  "description": "Load the my-session workflow for starting work and preparing completion reports.",
+  "skills": "./skills/"
+}

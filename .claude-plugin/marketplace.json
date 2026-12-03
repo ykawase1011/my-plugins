@@ -1,0 +1,13 @@
+{
+  "name": "my-plugins",
+  "owner": {
+    "name": "ykawase1011"
+  },
+  "description": "Optional my-session workflow plugin.",
+  "plugins": [
+    {
+      "name": "my-session",
+      "source": "./"
+    }
+  ]
+}
