@@ -7,6 +7,7 @@ ykawase1011 が AI エージェントと仕事を進めるためのスキル集�
 | スキル | 使う場面 |
 | --- | --- |
 | [my-session](skills/my-session/SKILL.md) | 着手時に必要な知見を確認し、完了報告の前に記録やスキルの更新を判断する |
+| [my-kaizen](skills/my-kaizen/SKILL.md) | 会話で確定した学びをその場で反映する、または指定された終了済みセッションを振り返り、残っている改善を実行する |
 | [my-soul](skills/my-soul/SKILL.md) | 仕事の目的、優先順位、担当を決める |
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
 | [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く |
@@ -19,6 +20,7 @@ Node.js 22.20.0 以上で、使いたいスキルの行を実行します。Verc
 
 ```sh
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-session -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-kaizen -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-soul -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-development -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -y
@@ -46,9 +48,14 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -a codex
 
 ```sh
 npx --yes skills@1.10.0 update my-session -g
+npx --yes skills@1.10.0 update my-kaizen -g
 npx --yes skills@1.10.0 update my-soul -g
 npx --yes skills@1.10.0 update my-development -g
 npx --yes skills@1.10.0 update my-writing -g
 npx --yes skills@1.10.0 update my-orca -g
 npx --yes skills@1.10.0 update my-obsidian-knowledge -g
 ```
+
+## 公開版と手元の導入内容をそろえる
+
+スキルを変更したら、GitHub の `main` で公開内容を確認します。作業端末で、新規スキルには「[個別に導入する](#個別に導入する)」、導入済みスキルには「[個別に更新する](#個別に更新する)」の該当行を使います。公開したコミットに含まれるファイルとグローバルに導入されたファイルを比較し、一致を確認します。
