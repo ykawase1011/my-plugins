@@ -1,17 +1,23 @@
 import { sessionContext } from "../hooks/session-context.mjs";
 import { kaizenContext } from "../hooks/kaizen-context.mjs";
+import { waitingForUser } from "../hooks/waiting-for-user.mjs";
 
 export default {
   id: "my-session",
   async setup(ctx) {
     const text = sessionContext();
     const review = kaizenContext();
-    const pending = new Set();
+    const pending = new Map();
     await ctx.session.hook("prompt", ({ sessionID }) => {
-      pending.add(sessionID);
+      pending.set(sessionID, Symbol());
     });
     await ctx.session.hook("experimental.idle", async ({ sessionID, background }) => {
-      if (background.some((job) => job.sessionID === sessionID) || !pending.delete(sessionID)) return;
+      if (background.some((job) => job.sessionID === sessionID) || !pending.has(sessionID)) return;
+      const prompt = pending.get(sessionID);
+      const lastReply = await latestReply(ctx, sessionID);
+      if (pending.get(sessionID) !== prompt) return;
+      pending.delete(sessionID);
+      if (waitingForUser(lastReply)) return;
       await ctx.session.synthetic({ sessionID, text: review, description: "my-kaizen の確認" });
     });
     await ctx.session.hook("context", (event) => {
@@ -21,3 +27,15 @@ export default {
     });
   },
 };
+
+async function latestReply(ctx, sessionID) {
+  try {
+    const { data } = await ctx.session.context({ sessionID });
+    const last = data.findLast((message) => message.type === "assistant" || message.type === "user");
+    if (last?.type === "assistant") {
+      return last.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
+    }
+  } catch {
+    // Keep the usual review when the host cannot supply the last reply.
+  }
+}
