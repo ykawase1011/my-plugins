@@ -30,8 +30,8 @@ export default {
 
 async function latestReply(ctx, sessionID) {
   try {
-    const { data } = await ctx.session.context({ sessionID });
-    const last = data.findLast((message) => message.type === "assistant" || message.type === "user");
+    const messages = await ctx.session.context({ sessionID });
+    const last = messages.findLast((message) => message.type === "assistant" || message.type === "user");
     if (last?.type === "assistant") {
       return last.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
     }

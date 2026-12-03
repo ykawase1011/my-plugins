@@ -35,7 +35,7 @@ test("OpenCode idle preserves background handling and reviews once per eligible 
       hook: (name, callback) => { hooks[name] = callback; },
       context: async () => {
         if (reply === undefined) throw new Error("Context unavailable");
-        return { data: [{ type: "assistant", content: [{ type: "text", text: reply }] }] };
+        return [{ type: "assistant", content: [{ type: "text", text: reply }] }];
       },
       synthetic: async (input) => { synthetic.push(input); },
     },
