@@ -4,8 +4,8 @@ ykawase1011 の理念と仕事の進め方を詰め込んだ、AIエージェン
 
 ## 現在のスキル
 
-- [my-soul](skills/my-soul/SKILL.md)（素案）は、ykawase1011 が仕事の目的や優先順位をどう考えるかを言葉にします。
-- [my-development](skills/my-development/SKILL.md)（素案）は、開発で繰り返し使いたい手順をまとめます。最初の項目は変更の引き渡し方です。
+- [my-soul](skills/my-soul/SKILL.md) は、ykawase1011 が仕事を任せるとき、引き継ぐとき、仕組みを選ぶときに大切にする考え方をまとめています。
+- [my-development](skills/my-development/SKILL.md) は、作業中の変更を守って比較する方法、テスト結果の確認、成果の引き渡しに使います。
 - [my-orca](skills/my-orca/SKILL.md) は Orca での待機、引き継ぎ、本人の CLI 入力、作業後の片付けに使います。
 - [my-obsidian-knowledge](skills/my-obsidian-knowledge/SKILL.md) は Obsidian で知見、根拠資料、調査ログを保存・再利用するときに使います。
 
