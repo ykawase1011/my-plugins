@@ -6,6 +6,7 @@ ykawase1011 が AI エージェントと仕事を進めるためのスキル集�
 
 | スキル | 使う場面 |
 | --- | --- |
+| [my-session](skills/my-session/SKILL.md) | 着手時に必要な知見を確認し、完了報告の前に記録やスキルの更新を判断する |
 | [my-soul](skills/my-soul/SKILL.md) | 仕事の目的、優先順位、担当を決める |
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
 | [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く |
@@ -17,6 +18,7 @@ ykawase1011 が AI エージェントと仕事を進めるためのスキル集�
 Node.js 22.20.0 以上で、使いたいスキルの行を実行します。Vercel の skills CLI 1.10.0 がユーザー環境に導入します。
 
 ```sh
+npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-session -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-soul -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-development -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -y
@@ -36,11 +38,14 @@ npx --yes skills@1.10.0 add ykawase1011/my-skills --skill my-writing -g -a codex
 
 新しいセッションで、たとえば Codex なら `$my-soul`、Claude Code なら `/my-soul` を指定します。OpenCode 2 ではスキル名を伝えます。Orca CLI や Vault を使う場合は、対象の環境と権限を確認します。
 
+毎回使う場合は、利用するエージェントのユーザー共通指示に「着手時と完了報告の前に、利用できる場合は `my-session` を使う」と記載します。
+
 ## 個別に更新する
 
 更新したいスキルの行を実行し、新しいセッションで確認します。
 
 ```sh
+npx --yes skills@1.10.0 update my-session -g
 npx --yes skills@1.10.0 update my-soul -g
 npx --yes skills@1.10.0 update my-development -g
 npx --yes skills@1.10.0 update my-writing -g
