@@ -13,29 +13,11 @@ npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target claude-code
 npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
 ```
 
-**Codex の初回設定**では、対話セッションの `/hooks` で `my-session@my-plugins` の `SessionStart` を開きます。コマンドと出所を確認し、利用する本人が信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
+**Codex の初回設定**では、対話セッションの `/hooks` で `my-session@my-plugins` の `SessionStart` と `Stop` を開き、両方のコマンドと出所を確認して信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
 
 Claude Code は導入後、Codex は信頼の承認後に新しいセッションを開始します。
 
 [OpenCode 2 の導入手順](#opencode-2) · [9 本のスキルを個別に導入する](#個別に導入する) · [プラグインの更新と解除](#プラグインの更新と解除)
-
-### 手順がモデルに渡るタイミング
-
-| エージェント | hook | 発火と手順の渡し方 |
-| --- | --- | --- |
-| Claude Code | `SessionStart` | 起動・再開・コンテキスト圧縮などでイベントが発生するたびに 1 回。プラグインが有効なら `additionalContext` に手順を入れます。 |
-| Codex | `SessionStart` | 同じくイベントごとに 1 回。プラグインが有効で hook が信頼済みなら `additionalContext` に手順を入れます。 |
-| OpenCode 2 | `context` | エージェントのモデル呼び出し前に毎回。システムメッセージに同じ文面がなければ 1 件追加します。ツール実行後のモデル呼び出しも対象です。 |
-
-### 応答を終えるときの改善
-
-Claude Code と Codex は上表のタイミングで `my-session` の手順を読み、各ターンの `Stop` で一度だけ [my-kaizen](skills/my-kaizen/SKILL.md) をモデルに渡して応答を続けます。Codex では `/hooks` で `Stop` のコマンドも確認し、信頼してください。
-
-OpenCode 2 はユーザーの入力を受けた後、モデルの作業が終わって待機に入る直前（`experimental.idle`）に同じ確認を一度だけ追加します。自分のセッションにバックグラウンド作業がある間は確認を待ちます。
-
-本人とのやり取りで決まり、まだ反映していない改善があれば、元の依頼で許可された範囲で反映します。更新不要でも確認のためのモデル呼び出しは発生します。確認待ち・停止の指示は尊重し、過去セッションの横断調査は本人が対象を指定したときに行います。
-
-実装は [Claude Code・Codex の hook 定義](hooks/hooks.json)と [OpenCode 2 プラグイン](opencode2/index.js)で確認できます。
 
 ### OpenCode 2
 
@@ -48,6 +30,21 @@ opencode2 plugin add github:ykawase1011/my-plugins
 以後は `opencode2 plugin update` で、導入済みのパッケージプラグインをまとめて更新できます。起動中のサーバーにも変更を反映するには `opencode2 reload` を使います。
 
 以前の手順でローカルの `opencode2` フォルダを登録した場合は、導入後に設定の `plugins` 配列からそのパスだけを外してください。スキルを個別に選びたい場合は[個別の導入手順](#個別に導入する)を参照してください。
+
+### 手順がモデルに渡るタイミング
+
+| エージェント | hook | いつ動くか | 何が効くか |
+| --- | --- | --- | --- |
+| Claude Code・Codex | `SessionStart` | セッション開始など、エージェントがこのイベントを通知したとき | `my-session` を渡す。着手時に判断軸と必要な知見を確認し、完了報告の前に記録や改善の反映を見直す。 |
+| OpenCode 2 | `context` | モデルを呼ぶ直前。ツール実行後の再呼び出しも対象 | 同じ `my-session` を渡す。そのリクエストに同じ手順があれば追加を省く。 |
+| Claude Code・Codex | `Stop` | 各ターンの応答を終えようとしたとき | 一度だけ応答を続け、`my-kaizen` で今回合意した改善を確認する。確認後の停止では繰り返さない。 |
+| OpenCode 2 | `experimental.idle` | ユーザー入力に応じた作業が終わり、セッションが待機に入る直前 | そのセッション自身のバックグラウンド作業が終わるのを待ち、同じ改善確認を一度だけ追加する。 |
+
+### 応答を終えるときの改善
+
+たとえば、ユーザーが「次回からこの手順で」と決めたら、[my-kaizen](skills/my-kaizen/SKILL.md) が既存の記録やスキルを確認し、未反映の内容を許可された範囲で更新します。終了済みの別セッションを振り返るのは、ユーザーが対象を指定したときだけです。案件の知見を私用 Obsidian に残す場合は `my-obsidian-knowledge` を使います。確認のためのモデル呼び出しは更新不要でも1回発生します。反映済みの内容は重ねて書かず、回答待ちや停止の指示を尊重します。
+
+個別にスキルだけを導入した場合、上表の hook を使うにはプラグインも導入してください。[着手・完了報告前の手順](skills/my-session/SKILL.md) · [Claude Code・Codex の hook 定義](hooks/hooks.json) · [OpenCode 2 の実装](opencode2/index.js)
 
 ### プラグインの更新と解除
 
