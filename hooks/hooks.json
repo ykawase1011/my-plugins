@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"",
+            "command": "node --input-type=module -e \"import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; await import(pathToFileURL(join(process.env.CLAUDE_PLUGIN_ROOT, 'hooks', 'session-start.mjs')));\"",
             "timeout": 10
           }
         ]
