@@ -33,6 +33,13 @@ class GitSettingsTest(unittest.TestCase):
         self.settings.parent.mkdir(exist_ok=True)
         self.settings.write_text(json.dumps(data), encoding="utf-8")
 
+    def linked_worktree(self):
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "commit", "--allow-empty", "-qm", "Initial")
+        linked = self.root / "linked"
+        self.git("worktree", "add", "-qb", "linked", str(linked))
+        return linked
+
     def test_only_missing_merge_answer_extends_existing_settings(self):
         for answer, direct_push in (("yes", False), ("no", True)):
             with self.subTest(answer=answer):
@@ -78,10 +85,7 @@ class GitSettingsTest(unittest.TestCase):
     def test_snapshot_cannot_be_reused_after_change_or_in_another_worktree(self):
         original = {"git": {"commit": True, "push": False, "pushDefaultBranch": False}}
         self.write(original)
-        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                 "commit", "--allow-empty", "-qm", "Initial")
-        linked = self.root / "linked"
-        self.git("worktree", "add", "-qb", "linked", str(linked))
+        linked = self.linked_worktree()
         linked_settings = linked / ".my-skills/settings.json"
         linked_settings.parent.mkdir()
         linked_settings.write_bytes(self.settings.read_bytes())
@@ -102,6 +106,69 @@ class GitSettingsTest(unittest.TestCase):
                  "commit", "-qm", "Track settings")
         self.git("rm", "--cached", "-q", "--", ".my-skills/settings.json")
         self.assertNotEqual(self.cli("read", check=False).returncode, 0)
+
+    def test_sharing_requires_explicit_answers_and_preserves_legacy_file(self):
+        self.write({"git": {"commit": True, "push": True, "pushDefaultBranch": True},
+                    "other": {"keep": True}})
+        original = self.settings.read_bytes()
+        linked = self.linked_worktree()
+        self.assertTrue(self.read()["effective"]["commit"])
+        self.assertFalse(self.read(linked)["effective"]["commit"])
+        shared = self.root / ".git/my-skills-git-permissions.json"
+        before = json.loads(self.cli("read", "--shared").stdout)
+        self.assertEqual(len(before["missing"]), 4)
+        self.assertFalse(shared.exists())
+        save = ("save", "--shared", "--snapshot", before["snapshot"], "--commit", "yes",
+                "--push", "yes", "--push-default-branch", "yes", "--merge-pull-request", "yes")
+        self.assertNotEqual(self.cli(*save, cwd=linked, check=False).returncode, 0)
+        self.cli(*save)
+        self.assertEqual(self.settings.read_bytes(), original)
+        self.assertTrue(all(self.read(linked)["effective"].values()))
+        self.assertEqual(self.read(linked)["root"], str(linked))
+        self.assertFalse((linked / ".my-skills").exists())
+
+        clone = self.root / "other-clone"
+        self.git("clone", "-q", ".", str(clone))
+        self.assertEqual(len(self.read(clone)["missing"]), 4)
+        self.assertFalse(any(self.read(clone)["effective"].values()))
+        (linked / ".my-skills").mkdir()
+        (linked / ".my-skills/settings.json").write_text("{}")
+        self.git("-C", str(linked), "add", "-f", ".my-skills/settings.json")
+        self.assertNotEqual(self.cli("read", cwd=linked, check=False).returncode, 0)
+
+    def test_legacy_conflicts_and_invalid_values_block_sharing(self):
+        linked = self.linked_worktree()
+        legacy = linked / ".my-skills/settings.json"
+        legacy.parent.mkdir()
+        before = self.read()
+        save = ("save", "--snapshot", before["snapshot"], "--commit", "yes", "--push", "yes",
+                "--push-default-branch", "yes", "--merge-pull-request", "yes")
+        for git_values in ({"commit": False}, {"commit": 1}, None):
+            with self.subTest(git_values=git_values):
+                legacy.write_text(json.dumps({"git": git_values}))
+                self.assertNotEqual(self.cli(*save, check=False).returncode, 0)
+                self.assertFalse((self.root / ".git/my-skills-git-permissions.json").exists())
+
+    def test_concurrent_saves_in_linked_worktrees_only_apply_one_snapshot(self):
+        linked = self.linked_worktree()
+        processes = []
+        for root in (self.root, linked):
+            args = ("save", "--snapshot", self.read(root)["snapshot"], "--commit", "yes",
+                    "--push", "no", "--push-default-branch", "no", "--merge-pull-request", "no")
+            processes.append((root, args))
+        running = [
+            subprocess.Popen(
+                [sys.executable, str(CLI), *args], cwd=root,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            for root, args in processes
+        ]
+        for process in running:
+            process.communicate(timeout=10)
+        self.assertEqual(sorted(p.returncode for p in running), [0, 1])
+        self.assertEqual(self.read(linked)["missing"], [])
+        self.assertTrue(self.read(linked)["effective"]["commit"])
+        self.assertFalse(self.read(linked)["effective"]["push"])
 
 
 if __name__ == "__main__":
