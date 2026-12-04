@@ -114,7 +114,7 @@ npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-writing -g -a code
 
 出力形式の設定項目は `outputFormat` です。`bullets`（箇条書き）、`plain-text`（プレーンテキスト）、`markdown`（Markdown）を指定できます。フォルダー設定は直下の `.my-plugins/settings.json`、本人共通設定は `~/.config/my-plugins/settings.json` に保存します。対象フォルダーの値を優先し、未指定なら本人共通の値を使います。共有したいフォルダー設定は任意で Git に追加できます。
 
-普段の依頼では `my-session` の着手手順が一般設定を参照し、出力の既定形式に反映します。OpenCode 2 で設定を保存したり明示的に参照したりするには、`my-init` と `my-settings` を個別に導入してください。その依頼の明示的な指示や成果物の指定が優先されます。
+Claude Code と Codex のプラグインは、セッション開始時に開始フォルダーの設定を読み、出力の既定形式をモデルに渡します。対象フォルダーや設定が変わったときは `my-session` の着手手順で読み直します。OpenCode 2 は `my-session` の着手手順で参照します。OpenCode 2 で設定を保存したり明示的に参照したりするには、`my-init` と `my-settings` を個別に導入してください。その依頼の明示的な指示や成果物の指定が優先されます。
 
 ## リポジトリごとに Git の事前許可を設定する
 
