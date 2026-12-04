@@ -2,6 +2,8 @@
 
 ykawase1011 が AI エージェントと仕事を進めるためのスキル集です。
 
+`my-writing` は、日本語の新規作成と改稿の仕上げに、別途導入した [yomiyasu](https://github.com/nanaism/yomiyasu) を使います。原文の意味・事実と、文体や最小修正などの指定を保ち、日本語以外には適用しません。[yomiyasuの導入と更新](#yomiyasuの導入と更新)も行ってください。
+
 ## プラグインを使う
 
 ### Claude Code と Codex
@@ -28,6 +30,8 @@ opencode2 plugin add github:ykawase1011/my-plugins
 ```
 
 以後は `opencode2 plugin update` で、導入済みのパッケージプラグインをまとめて更新できます。起動中のサーバーにも変更を反映するには `opencode2 reload` を使います。
+
+このプラグインは同梱の `my-writing` も登録します。同名の個別スキルがある場合はその設定を優先するため、個別に導入済みの `my-writing` も[更新](#個別に更新する)してください。my-pluginsだけを更新するには `opencode2 plugin update github:ykawase1011/my-plugins` を使えます。
 
 以前の手順でローカルの `opencode2` フォルダを登録した場合は、導入後に設定の `plugins` 配列からそのパスだけを外してください。スキルを個別に選びたい場合は[個別の導入手順](#個別に導入する)を参照してください。
 
@@ -129,6 +133,37 @@ npx --yes skills@1.10.0 update my-obsidian-knowledge -g
 
 個別に導入したスキルを解除するには、対象の名前を指定します。たとえば `npx --yes skills@1.10.0 remove my-session -g` を実行します。
 
+## yomiyasuの導入と更新
+
+my-writingから利用するyomiyasuは、上流から独立したスキルとして導入します。Claude Code・Codex・OpenCode 2の3つで使う場合は次を実行し、新しいセッションを開始してください。対象を絞る場合は `-a` の後に使うエージェントだけを指定します。
+
+```sh
+npx --yes skills@1.10.0 add nanaism/yomiyasu --skill yomiyasu -g -a codex claude-code opencode -y
+```
+
+my-pluginsのプラグイン導入・更新や、個別my-writingの導入・更新だけでは、このコマンドは自動実行されません。yomiyasuも更新するときは次を実行します。
+
+```sh
+npx --yes skills@1.10.0 update yomiyasu -g
+```
+
+検証した版はyomiyasu 3.4.1（[3979c750](https://github.com/nanaism/yomiyasu/tree/3979c750b5e1fe9892bd47bb354f0fb51d534ff2)）です。my-plugins内には複製せず、上記コマンドは実行時の上流版を導入します。検査にはPython 3.9以上を使い、追加のPythonパッケージは不要です。検査記録には原文等の写しが含まれ、通常は作業先の `.yomiyasu/` に保存されます。スキル未導入や検査を実行できない場合は、その制約を伝えたうえで可能な範囲で仕上げます。
+
+### 導入後に確認すること
+
+| 対象 | 導入先・認識 | 別途必要な操作 |
+| --- | --- | --- |
+| Claude Code | 個別のyomiyasuは `~/.claude/skills/yomiyasu` から共通の `~/.agents/skills/yomiyasu` を参照 | 新しいセッションを開始する |
+| Codex | 個別のyomiyasuは `~/.agents/skills/yomiyasu` | my-plugins初回導入時のhook信頼承認は[上記手順](#claude-code-と-codex)で行い、新しいセッションを開始する。yomiyasu用hookの追加は不要 |
+| OpenCode 2 | 個別のyomiyasuは `~/.agents/skills/yomiyasu`。CLIの対象名は `opencode` | 起動中なら `opencode2 reload` を実行し、新しいセッションを開始する |
+| 共通 | `npx --yes skills@1.10.0 list -g` でyomiyasuの導入元を確認 | `python3 --version` で3.9以上が使えることを確認する。Python自体はnpxで入らないため、未導入ならOSに合う方法で用意する |
+
+新しいセッションで「my-writingで短い日本語の案内を書いて」と依頼し、導入済みのyomiyasuが読み込まれ、Python検査が実行されることを確認します。本文だけを指定した場合、検査記録は返答に付かないため、ツール実行履歴で確認してください。
+
+依存関係を自動導入する別の仕組みとして、Claude Code標準の [plugin dependencies](https://code.claude.com/docs/en/plugins/dependencies) と、プロジェクトの `package.json` から取得する [skills sync](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-sync) があります。このREADMEの `plugins@1.3.9 add` とグローバルな `skills add -g` に共通する導入手順としては、上記の独立インストールを使います。
+
 ## 公開版と手元の導入内容をそろえる
 
 スキルを変更したら、GitHub の `main` で公開内容を確認します。作業端末で、新規スキルには「[個別に導入する](#個別に導入する)」、導入済みスキルには「[個別に更新する](#個別に更新する)」の該当行を使います。公開したコミットに含まれるファイルとグローバルに導入されたファイルを比較し、一致を確認します。
+
+プラグインとして導入したものは「[プラグインの更新と解除](#プラグインの更新と解除)」の手順でも更新します。個別スキルとプラグインの両方がある場合は両方を更新し、新しいセッションで確認します。yomiyasuは独立した導入元と照合し、my-pluginsの公開コミットとは分けて版を確認します。
