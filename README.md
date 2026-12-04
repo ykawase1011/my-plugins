@@ -19,7 +19,7 @@ npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
 
 Claude Code は導入後、Codex は信頼の承認後に新しいセッションを開始します。
 
-[OpenCode 2 の導入手順](#opencode-2) · [9 本のスキルを個別に導入する](#個別に導入する) · [プラグインの更新と解除](#プラグインの更新と解除)
+[OpenCode 2 の導入手順](#opencode-2) · [11 本のスキルを個別に導入する](#個別に導入する) · [プラグインの更新と解除](#プラグインの更新と解除)
 
 ### OpenCode 2
 
@@ -61,7 +61,7 @@ opencode2 plugin add github:ykawase1011/my-plugins
 
 ## スキルを選ぶ
 
-9 本のスキルはそれぞれ単独で使えます。手順を hook で自動的に渡したい場合は、使うエージェントに[プラグインを追加できます](#プラグインを使う)。
+11 本のスキルはそれぞれ単独で使えます。手順を hook で自動的に渡したい場合は、使うエージェントに[プラグインを追加できます](#プラグインを使う)。
 
 | スキル | 使う場面 |
 | --- | --- |
@@ -71,7 +71,9 @@ opencode2 plugin add github:ykawase1011/my-plugins
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
 | [my-init](skills/my-init/SKILL.md) | 対象の作業ツリーに Git の事前許可を設定する |
 | [my-settings](skills/my-settings/SKILL.md) | Git の操作前に、対象リポジトリの事前許可を読む |
-| [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く。macOS では、Slack に貼ると装飾が再現される形でクリップボードに入れる |
+| [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く。検討の経緯が残った成果物を最終形に書き直す。macOS では、Slack に貼ると装飾が再現される形でクリップボードに入れる |
+| [my-review](skills/my-review/SKILL.md) | PR や修正を、実際に動かして壊して確かめ、🔴🟠🟡で指摘する |
+| [my-score-and-improve](skills/my-score-and-improve/SKILL.md) | 成果物を採点表で点数化し、目標点まで改善を繰り返す |
 | [my-orca](skills/my-orca/SKILL.md) | Orca で待機、引き継ぎ、本人の CLI 入力、片付けを行う |
 | [my-obsidian-knowledge](skills/my-obsidian-knowledge/SKILL.md) | Obsidian に知見と根拠を残し、あとから参照する |
 
@@ -89,6 +91,8 @@ npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-settings -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-writing -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-orca -g -y
 npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-obsidian-knowledge -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-review -g -y
+npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-score-and-improve -g -y
 ```
 
 実行元のエージェントを識別できる場合は、そのエージェントと共通の `~/.agents/skills` が対象です。実行元が分からない場合は、設定ディレクトリなどから導入先を検出し、検出がゼロなら CLI が扱う全エージェントを対象にします。
@@ -129,6 +133,8 @@ npx --yes skills@1.10.0 update my-settings -g
 npx --yes skills@1.10.0 update my-writing -g
 npx --yes skills@1.10.0 update my-orca -g
 npx --yes skills@1.10.0 update my-obsidian-knowledge -g
+npx --yes skills@1.10.0 update my-review -g
+npx --yes skills@1.10.0 update my-score-and-improve -g
 ```
 
 個別に導入したスキルを解除するには、対象の名前を指定します。たとえば `npx --yes skills@1.10.0 remove my-session -g` を実行します。
