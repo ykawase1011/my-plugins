@@ -12,6 +12,7 @@ test("Claude Code and Codex load my-session only at SessionStart", () => {
   const script = fileURLToPath(new URL("../hooks/session-start.mjs", import.meta.url));
   const output = JSON.parse(execFileSync(process.execPath, [script], { encoding: "utf8" }));
   assert.equal(output.hookSpecificOutput.additionalContext, sessionContext());
+  assert.match(output.hookSpecificOutput.additionalContext, /general_settings\.py"/);
 });
 
 test("OpenCode adds my-session once per request and registers no idle review", async () => {

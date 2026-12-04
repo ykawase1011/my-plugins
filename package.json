@@ -1,6 +1,6 @@
 {
   "name": "my-plugins",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,6 +10,7 @@
     "opencode2/index.js",
     "hooks/session-context.mjs",
     "skills/my-session/SKILL.md",
+    "skills/my-settings/scripts/general_settings.py",
     "opencode2/writing-skill.js",
     "skills/my-writing"
   ]
