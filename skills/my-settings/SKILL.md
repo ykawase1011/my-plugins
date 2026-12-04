@@ -1,9 +1,19 @@
 ---
 name: my-settings
-description: コミット・push・PR 作成・PR マージの前に、対象のローカル Git リポジトリに保存された事前許可を確認する。未設定の項目の追加は my-init で行う。
+description: フォルダーの一般設定を参照する。コミット・push・PR 作成・PR マージの前には、対象のローカル Git リポジトリに保存された事前許可を確認する。
 ---
 
 # my-settings
+
+## 一般設定
+
+対象フォルダーで `python3 <このスキルのディレクトリ>/scripts/general_settings.py read` を実行する。Git の有無にかかわらず、実行したフォルダー直下の `.my-plugins/settings.json` を読む。フォルダーに指定がない項目は `~/.config/my-plugins/settings.json` の本人共通値を使う。親フォルダーは探索しない。読み取りではファイルを作成・変更しない。
+
+`effective.outputFormat` が `plain-text` ならプレーンテキスト、`markdown` なら Markdown、`bullets` なら箇条書きを出力の既定形式として使う。今回の本人の指示、成果物の指定、適用される作業手順を優先する。読み取りに失敗した場合は、設定の参照依頼ならエラーを伝え、通常の依頼なら設定を適用せずに進める。追加・更新は `my-init` を使う。
+
+一般設定のファイルは Git で共有できる。対応値を出力形式の既定値として扱う。操作権限は Git の事前許可の手順で判定する。
+
+## Git の事前許可
 
 対象の Git 作業ツリー内で `python3 <このスキルのディレクトリ>/scripts/git_settings.py read` を実行する。結果の `root` は設定を読んだ作業ツリー、`effective` はその作業ツリーで都度確認を省ける操作を示す。Git 外、読み取り失敗、未設定、または明示的な JSON の `true` がない操作は都度確認する。
 

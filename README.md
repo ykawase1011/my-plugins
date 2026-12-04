@@ -64,8 +64,8 @@ opencode2 plugin add github:ykawase1011/my-plugins
 | [my-kaizen](skills/my-kaizen/SKILL.md) | 会話で確定した学びをその場で反映する、または指定された終了済みセッションを振り返り、残っている改善を実行する |
 | [my-soul](skills/my-soul/SKILL.md) | 仕事の目的、優先順位、担当を決める |
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
-| [my-init](skills/my-init/SKILL.md) | 対象の作業ツリーに Git の事前許可を設定する |
-| [my-settings](skills/my-settings/SKILL.md) | Git の操作前に、対象リポジトリの事前許可を読む |
+| [my-init](skills/my-init/SKILL.md) | 一般設定や Git の事前許可を設定する |
+| [my-settings](skills/my-settings/SKILL.md) | 一般設定や対象リポジトリの Git 事前許可を読む |
 | [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く。検討の経緯が残った成果物を最終形に書き直す。macOS では、Slack に貼ると装飾が再現される形でクリップボードに入れる |
 | [my-review](skills/my-review/SKILL.md) | PR や修正を、実際に動かして壊して確かめ、🔴🟠🟡で指摘する |
 | [my-score-and-improve](skills/my-score-and-improve/SKILL.md) | 成果物を採点表で点数化し、目標点まで改善を繰り返す |
@@ -103,6 +103,18 @@ npx --yes skills@1.10.0 add ykawase1011/my-plugins --skill my-writing -g -a code
 新しいセッションで、たとえば Codex なら `$my-soul`、Claude Code なら `/my-soul` を指定します。OpenCode 2 ではスキル名を伝えます。Orca CLI や Vault を使う場合は、対象の環境と権限を確認します。
 
 個別に導入した `my-session` を毎回使いたい場合は、エージェントのユーザー共通指示に「着手時と完了報告の前に、利用できる場合は `my-session` を使う」と記載します。
+
+## フォルダーの一般設定
+
+`my-init` と `my-settings` を導入し、Python 3.9 以上が使える macOS または Linux で対象フォルダーを開きます。Git 管理外でも使えます。
+
+- 「my-init で、このフォルダーの出力形式を箇条書きに設定して」
+- 「my-init で、本人共通の出力形式をプレーンテキストに設定して」
+- 「my-settings で、このフォルダーに適用される一般設定を見せて」
+
+出力形式の設定項目は `outputFormat` です。`bullets`（箇条書き）、`plain-text`（プレーンテキスト）、`markdown`（Markdown）を指定できます。フォルダー設定は直下の `.my-plugins/settings.json`、本人共通設定は `~/.config/my-plugins/settings.json` に保存します。対象フォルダーの値を優先し、未指定なら本人共通の値を使います。共有したいフォルダー設定は任意で Git に追加できます。
+
+普段の依頼では `my-session` の着手手順が `my-settings` を参照し、出力の既定形式に反映します。OpenCode 2 でプラグインを使う場合も `my-init` と `my-settings` を個別に導入してください。その依頼の明示的な指示や成果物の指定が優先されます。
 
 ## リポジトリごとに Git の事前許可を設定する
 
