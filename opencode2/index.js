@@ -1,10 +1,12 @@
 import { sessionContext } from "../hooks/session-context.mjs";
 import { kaizenContext } from "../hooks/kaizen-context.mjs";
 import { waitingForUser } from "../hooks/waiting-for-user.mjs";
+import { registerWritingSkill } from "./writing-skill.js";
 
 export default {
   id: "my-session",
   async setup(ctx) {
+    await registerWritingSkill(ctx);
     const text = sessionContext();
     const review = kaizenContext();
     const pending = new Map();

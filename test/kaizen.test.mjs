@@ -31,6 +31,7 @@ test("OpenCode idle preserves background handling and reviews once per eligible 
   const sessionID = "test";
   let reply = question;
   await plugin.setup({
+    skill: { transform: (callback) => callback({ get: () => undefined, add: () => {} }) },
     session: {
       hook: (name, callback) => { hooks[name] = callback; },
       context: async () => {
