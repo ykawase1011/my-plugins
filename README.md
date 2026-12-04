@@ -71,7 +71,7 @@ opencode2 plugin add github:ykawase1011/my-plugins
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
 | [my-init](skills/my-init/SKILL.md) | 対象の作業ツリーに Git の事前許可を設定する |
 | [my-settings](skills/my-settings/SKILL.md) | Git の操作前に、対象リポジトリの事前許可を読む |
-| [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く |
+| [my-writing](skills/my-writing/SKILL.md) | 読み物、共有文書、連絡文を読者と目的に合わせて書く。macOS では、Slack に貼ると装飾が再現される形でクリップボードに入れる |
 | [my-orca](skills/my-orca/SKILL.md) | Orca で待機、引き継ぎ、本人の CLI 入力、片付けを行う |
 | [my-obsidian-knowledge](skills/my-obsidian-knowledge/SKILL.md) | Obsidian に知見と根拠を残し、あとから参照する |
 
