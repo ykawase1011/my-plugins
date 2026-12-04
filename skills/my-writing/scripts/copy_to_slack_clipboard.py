@@ -1,22 +1,22 @@
-"""Markdown に近い下書きを、Slack に貼ると装飾が再現される形式でクリップボードに入れる。
+"""Markdownに近い下書きを、Slackに貼ると装飾が再現される形式でクリップボードに入れる。
 
 使い方:
     python3 -I copy_to_slack_clipboard.py <下書きファイル>
         下書きをクリップボードに入れる
     python3 -I copy_to_slack_clipboard.py --from-clipboard <出力ファイル>
-        Slack からコピーしたメッセージ（ユーザーが手で直したもの等）を、下書きの形式でファイルに書き出す
+        Slackからコピーしたメッセージ（ユーザーが手で直したもの等）を、下書きの形式でファイルに書き出す
 
-下書きの書き方（1 行 = 1 段落）:
-    - 先頭が「- 」の行は箇条書き。前の半角スペース 2 つごとにインデントが 1 段深くなる
-    - **太字**、[リンクの文字](URL) を使える
-    - :red_circle: のような絵文字コードは、Slack の絵文字として入る。🔴 のような文字の絵文字もそのまま使える
+下書きの書き方（1行 = 1段落）:
+    - 先頭が「- 」の行は箇条書き。前の半角スペース2つごとにインデントが1段深くなる
+    - **太字**、[リンクの文字](URL)を使える
+    - :red_circle: のような絵文字コードは、Slackの絵文字として入る。🔴 のような文字の絵文字もそのまま使える
     - 空行はそのまま空行になる
 
-Slack からコピーしたデータでは、絵文字は文字ではなく {"slackemoji": {"text": ":red_circle:"}} という要素で入る。
---from-clipboard はこれを絵文字コードとして書き出す（読み飛ばすと絵文字が消える）。
+Slackからコピーしたデータでは、絵文字は文字ではなく {"slackemoji": {"text": ":red_circle:"}} という要素で入る。
+--from-clipboardはこれを絵文字コードとして書き出す（読み飛ばすと絵文字が消える）。
 
-Slack（Electron / Chromium）は、コピーしたメッセージを `org.chromium.web-custom-data` の中に
-`slack/texty`（Quill Delta 形式の JSON）として持つ。同じ形式で書き込むと、貼ったときに箇条書き・太字・
+Slack（Electron / Chromium）は、コピーしたメッセージを`org.chromium.web-custom-data`の中に
+`slack/texty`（Quill Delta形式のJSON）として持つ。同じ形式で書き込むと、貼ったときに箇条書き・太字・
 リンクが再現される。テキストエディタに貼ると、プレーンテキスト版が入る。
 """
 
@@ -29,12 +29,12 @@ import tempfile
 from pathlib import Path
 
 INLINE = re.compile(r"\*\*(.+?)\*\*|\[([^\]]+)\]\((https?://[^)\s]+)\)")
-# 英字を1文字以上含む :name: だけを絵文字コードとみなす（10:00:00 のような時刻を誤認しない）
+# 英字を1文字以上含む :name: だけを絵文字コードとみなす（10:00:00のような時刻を誤認しない）
 EMOJI = re.compile(r":(?=[a-z0-9_+\-]*[a-z])[a-z0-9_+\-]+:")
 
 
 def split_emoji(text: str, attrs: dict) -> list[tuple[object, dict]]:
-    """文字列の中の絵文字コードを、Slack の絵文字の要素に分ける。"""
+    """文字列の中の絵文字コードを、Slackの絵文字の要素に分ける。"""
     parts: list[tuple[object, dict]] = []
     pos = 0
     for match in EMOJI.finditer(text):
@@ -48,7 +48,7 @@ def split_emoji(text: str, attrs: dict) -> list[tuple[object, dict]]:
 
 
 def parse_inline(text: str) -> list[tuple[object, dict]]:
-    """行の中の太字・リンク・絵文字コードを (文字列または絵文字の要素, 属性) の列に分ける。"""
+    """行の中の太字・リンク・絵文字コードを(文字列または絵文字の要素, 属性)の列に分ける。"""
     parts: list[tuple[object, dict]] = []
     pos = 0
     for match in INLINE.finditer(text):
@@ -104,7 +104,7 @@ def build(draft: str) -> tuple[str, str]:
 
 
 def string16(value: str) -> bytes:
-    """base::Pickle の WriteString16: 文字数（int32）+ UTF-16LE、4 バイト境界に揃える。"""
+    """base::PickleのWriteString16: 文字数（int32）+ UTF-16LE、4バイト境界に揃える。"""
     raw = value.encode("utf-16-le")
     out = struct.pack("<i", len(raw) // 2) + raw
     return out + b"\0" * ((-len(out)) % 4)
@@ -161,7 +161,7 @@ def read_pickle(data: bytes) -> dict[str, str]:
 
 
 def to_draft(texty: str) -> str:
-    """slack/texty を下書きの形式に戻す。絵文字の要素は絵文字コードにする。"""
+    """slack/textyを下書きの形式に戻す。絵文字の要素は絵文字コードにする。"""
     lines: list[str] = []
     current = ""
     for op in json.loads(texty)["ops"]:
@@ -190,7 +190,7 @@ def to_draft(texty: str) -> str:
                 current = ""
     if current:
         lines.append(current)
-    # 太字が分割されて **a****b** になったものをつなぐ
+    # 太字が分割されて**a****b**になったものをつなぐ
     return re.sub(r"\*\*\*\*", "", "\n".join(lines)) + "\n"
 
 
@@ -209,6 +209,9 @@ def from_clipboard(out_path: str) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) < 2 or (sys.argv[1] == "--from-clipboard" and len(sys.argv) < 3):
+        print(__doc__, file=sys.stderr)
+        raise SystemExit(2)
     if sys.argv[1] == "--from-clipboard":
         from_clipboard(sys.argv[2])
         return
