@@ -19,6 +19,7 @@ OPTIONS = {
     "commit": "--commit",
     "push": "--push",
     "pushDefaultBranch": "--push-default-branch",
+    "createPullRequest": "--create-pull-request",
     "mergePullRequest": "--merge-pull-request",
 }
 DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW

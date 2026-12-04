@@ -40,7 +40,7 @@ class GitSettingsTest(unittest.TestCase):
         self.git("worktree", "add", "-qb", "linked", str(linked))
         return linked
 
-    def test_only_missing_merge_answer_extends_existing_settings(self):
+    def test_only_missing_pull_request_answers_extend_existing_settings(self):
         for answer, direct_push in (("yes", False), ("no", True)):
             with self.subTest(answer=answer):
                 legacy = {
@@ -54,32 +54,39 @@ class GitSettingsTest(unittest.TestCase):
                 subdirectory.mkdir(exist_ok=True)
                 before = self.read(cwd=subdirectory)
                 self.assertEqual(before["root"], str(self.root))
-                self.assertEqual(before["missing"], ["mergePullRequest"])
+                self.assertEqual(before["missing"], ["createPullRequest", "mergePullRequest"])
+                self.assertFalse(before["effective"]["createPullRequest"])
                 self.assertFalse(before["effective"]["mergePullRequest"])
                 self.assertEqual(before["effective"]["pushDefaultBranch"], direct_push)
 
-                self.cli("save", "--snapshot", before["snapshot"], "--merge-pull-request", answer)
+                self.cli("save", "--snapshot", before["snapshot"],
+                         "--create-pull-request", answer, "--merge-pull-request", answer)
 
                 after = self.read()
                 self.assertEqual(after["missing"], [])
                 self.assertEqual(after["effective"], {
-                    **before["effective"], "mergePullRequest": answer == "yes",
+                    **before["effective"],
+                    "createPullRequest": answer == "yes", "mergePullRequest": answer == "yes",
                 })
+                legacy["git"]["createPullRequest"] = answer == "yes"
                 legacy["git"]["mergePullRequest"] = answer == "yes"
                 self.assertEqual(json.loads(self.settings.read_text(encoding="utf-8")), legacy)
 
-    def test_initial_save_requires_all_four_answers(self):
+    def test_initial_save_requires_all_answers(self):
         before = self.read()
         self.assertEqual(before["missing"], [
-            "commit", "push", "pushDefaultBranch", "mergePullRequest",
+            "commit", "push", "pushDefaultBranch", "createPullRequest", "mergePullRequest",
         ])
         legacy_answers = ("--commit", "yes", "--push", "yes", "--push-default-branch", "yes")
         save = ("save", "--snapshot", before["snapshot"], *legacy_answers)
         result = self.cli(*save, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.settings.exists())
-        self.cli(*save, "--merge-pull-request", "no")
+        self.assertNotEqual(self.cli(*save, "--merge-pull-request", "no", check=False).returncode, 0)
+        self.assertFalse(self.settings.exists())
+        self.cli(*save, "--create-pull-request", "no", "--merge-pull-request", "no")
         self.assertTrue(self.read()["effective"]["pushDefaultBranch"])
+        self.assertFalse(self.read()["effective"]["createPullRequest"])
         self.assertFalse(self.read()["effective"]["mergePullRequest"])
 
     def test_snapshot_cannot_be_reused_after_change_or_in_another_worktree(self):
@@ -90,13 +97,33 @@ class GitSettingsTest(unittest.TestCase):
         linked_settings.parent.mkdir()
         linked_settings.write_bytes(self.settings.read_bytes())
         before = self.read()
-        save = ("save", "--snapshot", before["snapshot"], "--merge-pull-request", "yes")
+        save = ("save", "--snapshot", before["snapshot"],
+                "--create-pull-request", "yes", "--merge-pull-request", "yes")
         self.assertFalse(self.read(cwd=linked)["effective"]["mergePullRequest"])
         self.assertNotEqual(self.cli(*save, cwd=linked, check=False).returncode, 0)
         self.assertEqual(linked_settings.read_bytes(), self.settings.read_bytes())
         self.write({**original, "extra": True})
         self.assertNotEqual(self.cli(*save, check=False).returncode, 0)
-        self.assertEqual(self.read()["missing"], ["mergePullRequest"])
+        self.assertEqual(self.read()["missing"], ["createPullRequest", "mergePullRequest"])
+
+    def test_existing_shared_settings_only_ask_for_pull_request_creation(self):
+        before = json.loads(self.cli("read", "--shared").stdout)
+        self.cli("save", "--shared", "--snapshot", before["snapshot"], "--commit", "yes",
+                 "--push", "yes", "--push-default-branch", "no", "--create-pull-request", "no",
+                 "--merge-pull-request", "no")
+        shared = self.root / ".git/my-skills-git-permissions.json"
+        data = json.loads(shared.read_text(encoding="utf-8"))
+        del data["git"]["createPullRequest"]
+        shared.write_text(json.dumps(data), encoding="utf-8")
+        before = self.read()
+        self.assertEqual(before["missing"], ["createPullRequest"])
+        self.assertFalse(before["effective"]["createPullRequest"])
+        self.cli("save", "--shared", "--snapshot", before["snapshot"],
+                 "--create-pull-request", "yes")
+        after = self.read()
+        self.assertEqual(after["missing"], [])
+        self.assertTrue(after["effective"]["createPullRequest"])
+        self.assertTrue(after["effective"]["push"])
 
     def test_tracked_merge_permission_is_rejected(self):
         self.write({"git": {"mergePullRequest": True}})
@@ -116,10 +143,11 @@ class GitSettingsTest(unittest.TestCase):
         self.assertFalse(self.read(linked)["effective"]["commit"])
         shared = self.root / ".git/my-skills-git-permissions.json"
         before = json.loads(self.cli("read", "--shared").stdout)
-        self.assertEqual(len(before["missing"]), 4)
+        self.assertEqual(len(before["missing"]), 5)
         self.assertFalse(shared.exists())
         save = ("save", "--shared", "--snapshot", before["snapshot"], "--commit", "yes",
-                "--push", "yes", "--push-default-branch", "yes", "--merge-pull-request", "yes")
+                "--push", "yes", "--push-default-branch", "yes", "--create-pull-request", "yes",
+                "--merge-pull-request", "yes")
         self.assertNotEqual(self.cli(*save, cwd=linked, check=False).returncode, 0)
         self.cli(*save)
         self.assertEqual(self.settings.read_bytes(), original)
@@ -129,7 +157,7 @@ class GitSettingsTest(unittest.TestCase):
 
         clone = self.root / "other-clone"
         self.git("clone", "-q", ".", str(clone))
-        self.assertEqual(len(self.read(clone)["missing"]), 4)
+        self.assertEqual(len(self.read(clone)["missing"]), 5)
         self.assertFalse(any(self.read(clone)["effective"].values()))
         (linked / ".my-skills").mkdir()
         (linked / ".my-skills/settings.json").write_text("{}")
@@ -142,7 +170,8 @@ class GitSettingsTest(unittest.TestCase):
         legacy.parent.mkdir()
         before = self.read()
         save = ("save", "--snapshot", before["snapshot"], "--commit", "yes", "--push", "yes",
-                "--push-default-branch", "yes", "--merge-pull-request", "yes")
+                "--push-default-branch", "yes", "--create-pull-request", "yes",
+                "--merge-pull-request", "yes")
         for git_values in ({"commit": False}, {"commit": 1}, None):
             with self.subTest(git_values=git_values):
                 legacy.write_text(json.dumps({"git": git_values}))
@@ -154,7 +183,8 @@ class GitSettingsTest(unittest.TestCase):
         processes = []
         for root in (self.root, linked):
             args = ("save", "--snapshot", self.read(root)["snapshot"], "--commit", "yes",
-                    "--push", "no", "--push-default-branch", "no", "--merge-pull-request", "no")
+                    "--push", "no", "--push-default-branch", "no", "--create-pull-request", "no",
+                    "--merge-pull-request", "no")
             processes.append((root, args))
         running = [
             subprocess.Popen(
