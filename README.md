@@ -15,7 +15,7 @@ npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target claude-code
 npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
 ```
 
-**Codex の初回設定**では、対話セッションの `/hooks` で `my-plugins@my-plugins` の `SessionStart` と `Stop` を開き、両方のコマンドと出所を確認して信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
+**Codex の初回設定**では、対話セッションの `/hooks` で `my-plugins@my-plugins` の `SessionStart` を開き、コマンドと出所を確認して信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
 
 Claude Code は導入後、Codex は信頼の承認後に新しいセッションを開始します。
 
@@ -41,14 +41,9 @@ opencode2 plugin add github:ykawase1011/my-plugins
 | --- | --- | --- | --- |
 | Claude Code・Codex | `SessionStart` | セッション開始など、エージェントがこのイベントを通知したとき | `my-session` を渡す。着手時に判断軸と必要な知見を確認し、完了報告の前に記録や改善の反映を見直す。 |
 | OpenCode 2 | `context` | モデルを呼ぶ直前。ツール実行後の再呼び出しも対象 | 同じ `my-session` を渡す。そのリクエストに同じ手順があれば追加を省く。 |
-| Claude Code・Codex | `Stop` | 各ターンの応答を終えようとしたとき | 最終応答が回答待ちなら確認を持ち越す。通常は `my-kaizen` の確認を一度追加する。 |
-| OpenCode 2 | `experimental.idle` | ユーザー入力に応じた作業が終わり、セッションが待機に入る直前 | そのセッション自身のバックグラウンド作業が終わってから、同じ条件で確認を追加する。 |
+### 学びの反映
 
-### 応答を終えるときの改善
-
-たとえば、ユーザーが「次回からこの手順で」と決めたら、[my-kaizen](skills/my-kaizen/SKILL.md) が既存の記録やスキルを確認し、未反映の内容を許可された範囲で更新します。終了済みの別セッションを振り返るのは、ユーザーが対象を指定したときだけです。案件の知見を私用 Obsidian に残す場合は `my-obsidian-knowledge` を使います。
-
-本人の回答や判断がないと先へ進めない場合、モデルは質問の後に HTML コメント形式の目印（`<!-- my-session: waiting-for-user -->`）を付けて応答を終えます。hook が最終応答の末尾でこの目印を読めた場合は、モデルを追加で呼ばず、回答後の通常の終了まで確認を持ち越します。その際は質問前からの合意も確認します。通常の回答、任意の問いかけ、回答待ちの目印を読めなかった場合は、従来どおり改善確認のためのモデル呼び出しが1回発生します。目印の表示はエージェントの画面により異なります。
+応答を終えるたびに改善を確認する hook は置いていません。`my-session` の完了報告の前の手順で、反映が残っていれば [my-kaizen](skills/my-kaizen/SKILL.md) を使います。たとえば、ユーザーが「次回からこの手順で」と決めたら、my-kaizen は本人の手間が少ない順に反映します。まず `my-obsidian-knowledge` を使って Obsidian に追記し、学びが溜まったらメモリや手元のスキルへ、複数の環境で使う手順として固まったら my-plugins へ移します。終了済みの別セッションを振り返るのは、ユーザーが対象を指定したときだけです。
 
 個別にスキルだけを導入した場合、上表の hook を使うにはプラグインも導入してください。[着手・完了報告前の手順](skills/my-session/SKILL.md) · [Claude Code・Codex の hook 定義](hooks/hooks.json) · [OpenCode 2 の実装](opencode2/index.js)
 

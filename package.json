@@ -1,6 +1,6 @@
 {
   "name": "my-plugins",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,10 +9,7 @@
   "files": [
     "opencode2/index.js",
     "hooks/session-context.mjs",
-    "hooks/waiting-for-user.mjs",
     "skills/my-session/SKILL.md",
-    "hooks/kaizen-context.mjs",
-    "skills/my-kaizen/SKILL.md",
     "opencode2/writing-skill.js",
     "skills/my-writing"
   ]
