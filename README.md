@@ -15,7 +15,7 @@ npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target claude-code
 npx --yes plugins@1.3.9 add ykawase1011/my-plugins --target codex
 ```
 
-**Codex の初回設定**では、対話セッションの `/hooks` で `my-session@my-plugins` の `SessionStart` と `Stop` を開き、両方のコマンドと出所を確認して信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
+**Codex の初回設定**では、対話セッションの `/hooks` で `my-plugins@my-plugins` の `SessionStart` と `Stop` を開き、両方のコマンドと出所を確認して信頼を承認します。更新後に再確認を求められた場合も同じ操作を行います。 [Codex の Hooks リファレンス](https://developers.openai.com/codex/hooks)
 
 Claude Code は導入後、Codex は信頼の承認後に新しいセッションを開始します。
 
@@ -55,8 +55,8 @@ opencode2 plugin add github:ykawase1011/my-plugins
 ### プラグインの更新と解除
 
 - **Claude Code・Codex**で `plugins` CLI を使った場合は、[導入コマンド](#claude-code-と-codex)をもう一度実行して更新します。
-- **Claude Code の CLI** だけで導入する場合は、`claude plugin marketplace add ykawase1011/my-plugins`、`claude plugin install my-session@my-plugins` の順に実行します。この方法で導入した場合の更新は、`claude plugin marketplace update my-plugins`、`claude plugin update my-session@my-plugins` の順です。
-- **Claude Code・Codex**からプラグインを解除するには、`claude plugin uninstall my-session@my-plugins` または `codex plugin remove my-session@my-plugins` を使います。登録したカタログも解除する場合は、対応する CLI で `plugin marketplace remove my-plugins` を実行します。
+- **Claude Code の CLI** だけで導入する場合は、`claude plugin marketplace add ykawase1011/my-plugins`、`claude plugin install my-plugins@my-plugins` の順に実行します。この方法で導入した場合の更新は、`claude plugin marketplace update my-plugins`、`claude plugin update my-plugins@my-plugins` の順です。
+- **Claude Code・Codex**からプラグインを解除するには、`claude plugin uninstall my-plugins@my-plugins` または `codex plugin remove my-plugins@my-plugins` を使います。登録したカタログも解除する場合は、対応する CLI で `plugin marketplace remove my-plugins` を実行します。
 - **OpenCode 2**で更新するには `opencode2 plugin update`、このプラグインを解除するには `opencode2 plugin remove github:ykawase1011/my-plugins` を実行します。
 
 ## スキルを選ぶ

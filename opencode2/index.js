@@ -4,7 +4,7 @@ import { waitingForUser } from "../hooks/waiting-for-user.mjs";
 import { registerWritingSkill } from "./writing-skill.js";
 
 export default {
-  id: "my-session",
+  id: "my-plugins",
   async setup(ctx) {
     await registerWritingSkill(ctx);
     const text = sessionContext();

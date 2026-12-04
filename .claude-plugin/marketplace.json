@@ -6,7 +6,7 @@
   "description": "Optional my-session workflow plugin.",
   "plugins": [
     {
-      "name": "my-session",
+      "name": "my-plugins",
       "source": "./"
     }
   ]
