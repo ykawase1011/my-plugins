@@ -1,6 +1,6 @@
 ---
 name: my-init
-description: 本人が明示的に希望したときに、対象 Git リポジトリで未設定の commit・push・デフォルトブランチへの直接 push の事前許可を対話で追加する。
+description: 本人が明示的に希望したときに、対象の Git 作業ツリーで未設定のコミット・push・デフォルトブランチへの直接 push・通常の PR マージの事前許可を対話で追加する。
 ---
 
 # my-init
@@ -20,6 +20,7 @@ description: 本人が明示的に希望したときに、対象 Git リポジ�
    | `commit` | ローカルコミットのたびの確認を省く | `--commit` |
    | `push` | push のたびの確認を省く | `--push` |
    | `pushDefaultBranch` | デフォルトブランチへの直接 push のたびの確認を省く | `--push-default-branch` |
+   | `mergePullRequest` | 通常の PR マージのたびの確認を省く | `--merge-pull-request` |
 
 4. 本人がすべての項目の回答を明示的に送信した時点で保存する。フォームの既定表示は回答に数えない。無回答、部分回答、取消の場合は書き込まない。
 5. 全回答を受け取ったら、対象ルートで次を一度実行する。`TOKEN` にはそのルートの `read` が返した `snapshot` を使い、`OPTIONS` にはすべての未設定項目のオプションと選ばれた `yes` または `no` の組を並べる。

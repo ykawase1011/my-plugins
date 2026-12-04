@@ -14,7 +14,12 @@ import sys
 
 DIRECTORY = ".my-skills"
 FILENAME = "settings.json"
-KEYS = ("commit", "push", "pushDefaultBranch")
+OPTIONS = {
+    "commit": "--commit",
+    "push": "--push",
+    "pushDefaultBranch": "--push-default-branch",
+    "mergePullRequest": "--merge-pull-request",
+}
 DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
@@ -151,9 +156,9 @@ def run(args):
             data = parse_settings(raw)
             token = snapshot(root, root_fd, raw)
             git_data = data.get("git") or {}
-            choices = {key: git_data.get(key) is True for key in KEYS}
+            choices = {key: git_data.get(key) is True for key in OPTIONS}
             missing = [] if "git" in data and data["git"] is None else [
-                key for key in KEYS if key not in git_data
+                key for key in OPTIONS if key not in git_data
             ]
             if not saving:
                 effective = dict(choices)
@@ -166,9 +171,9 @@ def run(args):
             if token != args.snapshot:
                 raise ValueError("Repository or settings changed since read. Start again.")
             selected = {
-                key: value == "yes"
-                for key, value in zip(KEYS, (args.commit, args.push, args.push_default_branch))
-                if value is not None
+                key: getattr(args, key) == "yes"
+                for key in OPTIONS
+                if getattr(args, key) is not None
             }
             if selected.keys() - set(missing):
                 raise ValueError("Save can only add missing Git settings.")
@@ -195,8 +200,8 @@ def main():
     commands.add_parser("read")
     save = commands.add_parser("save")
     save.add_argument("--snapshot", required=True)
-    for flag in ("--commit", "--push", "--push-default-branch"):
-        save.add_argument(flag, choices=("yes", "no"))
+    for key, flag in OPTIONS.items():
+        save.add_argument(flag, dest=key, choices=("yes", "no"))
     try:
         result = run(parser.parse_args())
     except subprocess.CalledProcessError as error:
