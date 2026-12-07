@@ -1,6 +1,6 @@
 {
   "name": "my-plugins",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Load the my-session workflow for starting work and preparing completion reports.",
   "author": {
     "name": "ykawase1011"
