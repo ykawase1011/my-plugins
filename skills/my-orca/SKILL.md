@@ -21,13 +21,21 @@ PR は原則として開いた担当が追う。一回の待機には、環境�
 ## 本人の対話型 CLI 入力を準備する
 
 1. 対象端末とサービスの状態を確認する。認証済みなら作業を続ける。
-2. 入力が必要なら、本人が開ける workspace に専用ターミナルを用意する。例は `orca terminal create --worktree <selector> --title "<用途>" --command "<対話コマンド>" --focus --json`。環境、worktree、ハンドル、表示名、片付け担当を記録する。担当の終了後も本人が入力する場合は、存続するタブにする。
+2. 入力が必要なら、本人が開ける workspace に専用ターミナルを用意する。例は `orca terminal create --worktree <selector> --title "<用途>" --command "<対話コマンド>" --focus --json`。ワーカー終了後も本人が使う場合は `terminal create` に `--keep-open` を付ける。環境、worktree、ハンドル、表示名、片付け担当を記録する。
 3. `orca terminal list --worktree <selector> --include-visual-layouts --json` でタブを照合し、入力待ちを確認する。秘密入力では TTY のエコーが無効であることも確認する。端末名、workspace、タブ名、操作を伝え、本人が直接入力する。担当は入力内容、画面録画、スクロールバックを取得しない。本人からタブが見えないと連絡があれば、サービスとタブの状態を確認し、必要に応じて同じタブを表示する。
 4. 別プロセスから認証と対話コマンドの終了を確認し、専用ターミナルを片付ける。macOS 標準 Terminal では、記録した窓 ID と TTY が一致する専用窓を閉じる。タブと表示窓が消え、元の TTY の処理が終了したことを確認する。非表示の窓 ID が残った場合は記録する。
 
 ## 自分で手配したタブと一時 worktree を片付ける
 
 作成時に環境、worktree selector、片付け担当を記録する。開いたタブはページ ID、ターミナルのハンドル、または Agent のセッション ID も控える。自分がワーカー用に手配したものも記録する。
+
+監督側は `worker_done` を受け取ったら、作成記録を `orca orchestration worker-list --environment <environment> --json` の dispatch、`next`、保持理由と照合する。情報が足りなければ `--full` や `worker-show --dispatch <id>` で補う。
+
+- `reclaimable` で `autoReleaseAt` があれば Orca に任せ、タブが消えるまで待機せず残りの作業を進める。
+- 明示的に保持したもの、再利用中のもの、本人が使うものは維持する。新規 worktree の既定保持は起動結果の `keepOpenByDefault` を確認する。
+- 自動返却が予定されておらず、作業を終えても残っているワーカーは、所有を確認でき、継続利用の予定がない場合に限り `orca orchestration worker-release --environment <environment> --dispatch <id> --json` で返却する。`release_pending` や `release_unknown` が返ったら、結果の `next` や指示に従う。
+
+独立して開いたタブや、旧ホスト・旧版で自動回収の対象と確認できない付随タブは、個別に照合する。
 
 引き継ぎと、担当するレビュー・CI・検証が済んでから、記録を現在の一覧と照合する。環境を明示して対象を一つずつ閉じ、一覧から消えたことを確認する。共有対象、他者のペイン、未保存の入力・編集、使用中の処理、所有や利用状況が曖昧な対象は維持する。
 
@@ -36,8 +44,6 @@ PR は原則として開いた担当が追う。一回の待機には、環境�
 | ブラウザ | `orca tab list --worktree <selector> --json` | `orca tab close --page <pageId> --worktree <selector> --json` |
 | ターミナル | `orca terminal list --worktree <selector> --include-visual-layouts --json` | `orca terminal close --terminal <handle> --json` |
 | ネイティブチャット | `orca agent list --worktree <selector> --json` | CLI に操作がなければ Orca の画面で閉じる |
-
-終了済みで継続利用予定のない監督付きワーカーには、作成時の dispatch を照合し、`orca orchestration worker-release --dispatch <id> --json` も使える。
 
 一時 worktree は `orca worktree show` で作成記録と照合する。変更、未追跡・無視対象のファイル、stash、未配信の必要コミットに成果が残っていないかを調べ、合意した保存先から成果を再取得できることを確認する。残すタブ、使用中のセッション、従属作業があれば worktree ごと維持する。主 checkout と本人・他者の workspace も維持する。
 
