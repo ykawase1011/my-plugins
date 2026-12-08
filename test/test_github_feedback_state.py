@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/my-kaizen/scripts/github_feedback_state.py"
+GUIDE = SCRIPT.parents[1] / "references/github-feedback.md"
 ME, OTHER = "target-user", "someone-else"
 
 
@@ -145,6 +146,16 @@ class GithubFeedbackStateTest(unittest.TestCase):
         self.assertEqual([(row["key"], row["status"]) for row in rows], [("issue-comment:1", "changed")])
         self.run_script("confirm", *self.items_args(spec), "--keys", "issue-comment:1")
         self.assertEqual(self.run_script("candidates", *self.items_args(spec)), [])
+
+    def test_the_guide_keeps_every_step_and_names_every_command(self):
+        guide = GUIDE.read_text(encoding="utf-8")
+        steps = [line.split(".")[0] for line in guide.splitlines() if line.startswith("## ") and line[3].isdigit()]
+        self.assertEqual(steps, ["## 1", "## 2", "## 3", "## 4", "## 5", "## 6"])
+        judging = guide[guide.index("## 3."):guide.index("## 4.")]
+        for name in ("candidates", "confirm", "advance"):
+            self.assertIn(f"python3 state.py {name} --state", judging)
+        for name in ("init", "fetch"):
+            self.assertIn(f"python3 state.py {name} --", guide[:guide.index("## 3.")])
 
     def test_first_run_without_a_boundary_writes_nothing(self):
         self.run_script("init", "--state", str(self.state), expect=2)
