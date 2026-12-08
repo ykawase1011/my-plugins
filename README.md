@@ -61,7 +61,7 @@ opencode2 plugin add github:ykawase1011/my-plugins
 | スキル | 使う場面 |
 | --- | --- |
 | [my-session](skills/my-session/SKILL.md) | 着手時に必要な知見を確認し、完了報告の前に記録やスキルの更新を判断する |
-| [my-kaizen](skills/my-kaizen/SKILL.md) | 会話で確定した学びをその場で反映する、または指定された終了済みセッションを振り返り、残っている改善を実行する |
+| [my-kaizen](skills/my-kaizen/SKILL.md) | 会話で確定した学びをその場で反映する、または指定された終了済みセッションを振り返り、残っている改善を実行する。指定された GitHub の PR・Issue の指摘を、前回の続きから振り返る |
 | [my-soul](skills/my-soul/SKILL.md) | 仕事の目的、優先順位、担当を決める |
 | [my-development](skills/my-development/SKILL.md) | 開発中の変更を守り、テストして成果を渡す |
 | [my-init](skills/my-init/SKILL.md) | 一般設定や Git の事前許可を設定する |

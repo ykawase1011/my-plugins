@@ -1,6 +1,6 @@
 {
   "name": "my-plugins",
-  "version": "1.9.4",
+  "version": "1.9.5",
   "description": "Load the my-session workflow for starting work and preparing completion reports.",
   "skills": "./skills/"
 }
