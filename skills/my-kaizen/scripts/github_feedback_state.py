@@ -49,8 +49,15 @@ def fingerprint(entry):
     return hashlib.sha256(stable.encode("utf-8")).hexdigest()
 
 
+def same_login(login):
+    """GitHub logins are case-insensitive; compare them without case or a leading @."""
+    return login.strip().lstrip("@").casefold() if isinstance(login, str) else None
+
+
 def load_items(specs, author):
-    items = {}
+    items, wanted = {}, same_login(author)
+    if not wanted:
+        raise Failure("--author expects a GitHub login")
     for spec in specs:
         kind, _, path = spec.partition("=")
         if kind not in KINDS or not path:
@@ -61,7 +68,7 @@ def load_items(specs, author):
         except OSError as error:
             raise Failure(f"{path}: {error.strerror}")
         for entry in decode_all(text, path):
-            if (entry.get("user") or {}).get("login") != author:
+            if same_login((entry.get("user") or {}).get("login")) != wanted:
                 continue
             key = f"{kind}:{entry['id']}"
             items[key] = {

@@ -52,6 +52,28 @@ class GithubFeedbackStateTest(unittest.TestCase):
         self.assertEqual([(row["key"], row["status"]) for row in rows], [("issue-comment:1", "new")])
         self.assertEqual(rows[0]["url"], "https://example.invalid/pull/7#c1")
 
+    def test_matches_the_author_login_whatever_its_letter_case(self):
+        self.init()
+        # GitHub treats logins case-insensitively: the API returns the registered spelling, people type another.
+        entries = [comment(1, "Target-User", "please add a test"), comment(2, OTHER, "done"),
+                   comment(3, "TARGET-USER", "and a note"), comment(4, "target-user-2", "another account")]
+        spec = self.write("issue-comment.json", json.dumps(entries))
+        mine = ["issue-comment:1", "issue-comment:3"]
+        for typed in ("target-user", "Target-User", "TARGET-USER", "@Target-User"):
+            args = ["--state", str(self.state), "--author", typed, "--items", spec]
+            self.assertEqual([row["key"] for row in self.run_script("candidates", *args)], mine, typed)
+
+        # A judgement recorded under one spelling holds under another, and the boundary moves only then.
+        typed = ["--state", str(self.state), "--author", "TARGET-USER", "--items", spec]
+        left = self.run_script("advance", *typed, "--started-at", "2026-01-08T00:00:00Z", expect=1)
+        self.assertEqual([row["key"] for row in left], mine)
+        self.run_script("confirm", *self.items_args(spec), "--keys", *mine)
+        self.run_script("confirm", *typed, "--keys", "issue-comment:2", expect=2)
+        self.assertEqual(self.run_script("candidates", *typed), [])
+        self.assertEqual(self.run_script("advance", *typed, "--started-at", "2026-01-08T00:00:00Z"),
+                         [{"boundary": "2026-01-08T00:00:00Z"}])
+        self.run_script("candidates", "--state", str(self.state), "--author", " @ ", "--items", spec, expect=2)
+
     def test_listing_never_writes_and_unjudged_items_stay_for_the_retry(self):
         self.init()
         spec = self.write("review-comment.json", json.dumps([comment(1, ME, "a"), comment(2, ME, "b")]))
