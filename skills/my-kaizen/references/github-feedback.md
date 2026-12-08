@@ -4,52 +4,63 @@ GitHub の PR・Issue で受けた指摘を、前回の続きから振り返る�
 
 ## 1. 対象を決める
 
-本人から次の3つを受け取る。欠けていれば、取得の前に確認する。
+次の3つを決める。状態ファイルがすでにあれば、その境界をそのまま使い、範囲を本人に聞き直さない。
 
 - 対象のリポジトリ。閲覧を許可されたものに限る。
-- 対象の著者。誰が書いた PR・Issue への指摘を振り返るか。
-- 前回の境界。前回の記録にある日時か、本人が指定した日時（ISO 8601、UTC）。初回は本人に開始日時を決めてもらう。
+- 対象の著者。この人が書いたコメントとレビューを集める。PR・Issue を開いた人では絞らない。ほかの人が開いた PR・Issue に書いた指摘も対象になる。
+- 前回の境界（ISO 8601、UTC）。初回だけ本人に開始日時を決めてもらう。
 
-取得を始める直前の時刻を `今回の開始時刻` として控える。新しい境界にはこの時刻を使う。
+状態ファイルは、リポジトリと著者の組ごとに、公開されない場所に置く。以下では同梱のスクリプトを `state.py` と書く。実体は `<my-kaizen のディレクトリ>/scripts/github_feedback_state.py`。
+
+```sh
+python3 state.py init --state <状態ファイル> --boundary <初回の境界>   # 2回目以降は --boundary なしで境界を表示
+```
+
+取得を始める直前の UTC 時刻を `今回の開始時刻` として控える。
 
 ## 2. 境界以降の更新をすべて取得する
 
-`gh api --paginate` で最後のページまで取得する。1ページ目だけで判断しない。
+取得は `state.py fetch` を通す。`gh` 本体の終了コードが0で、出力が JSON として完結しているときだけファイルを残す。途中のページで失敗したときは部分的な出力を捨て、終了コード2を返す。`gh` の出力をパイプで別のコマンドに渡すと、`gh` の失敗が隠れるので使わない。`--jq` や `--slurp` がない古い `gh` でも動くよう、出力は加工せずに保存する。
 
 ```sh
-# 境界以降に更新された PR・Issue（pull_request があれば PR）
-gh api --paginate "repos/<owner>/<repo>/issues?state=all&since=<境界>&sort=updated&direction=asc&per_page=100"
-# 会話のコメント
-gh api --paginate "repos/<owner>/<repo>/issues/comments?since=<境界>&per_page=100"
+# 会話のコメント（PR・Issue の両方）
+python3 state.py fetch --out issue-comment.json -- gh api --paginate "repos/<owner>/<repo>/issues/comments?since=<境界>&per_page=100"
 # 差分の行に付いたレビューコメント
-gh api --paginate "repos/<owner>/<repo>/pulls/comments?since=<境界>&per_page=100"
-# レビュー本文と判定。since がないので、更新された PR ごとに取得する
-gh api --paginate "repos/<owner>/<repo>/pulls/<番号>/reviews?per_page=100"
-# 指摘が指している差分
-gh pr diff <番号> --repo <owner>/<repo>
+python3 state.py fetch --out review-comment.json -- gh api --paginate "repos/<owner>/<repo>/pulls/comments?since=<境界>&per_page=100"
+# 境界以降に更新された PR・Issue の一覧（pull_request があれば PR）
+python3 state.py fetch --out updated.json -- gh api --paginate "repos/<owner>/<repo>/issues?state=all&since=<境界>&per_page=100"
+# レビュー本文と判定。since がないので、一覧にある PR ごとに取得する
+python3 state.py fetch --out review-<番号>.json -- gh api --paginate "repos/<owner>/<repo>/pulls/<番号>/reviews?per_page=100"
 ```
 
-一覧から対象の著者の PR・Issue だけを残し、それぞれについて会話、レビュー、差分をそろえて読む。指摘は、指している差分やその後の修正と合わせて読まないと意味を取り違える。
+どれか一つでも失敗したら、今回は境界を進めない（手順3の `advance` を実行しない）。取得できた分の判定は進めてよい。取得できなかった対象と理由は、推測で埋めずに報告する。
 
-## 3. 重複と失敗を扱う
+## 3. 候補を見て、判定した分だけ確定する
 
-- `since` は更新日時で絞るので、前回読んだ項目が再び含まれる。コメントやレビューの ID で突き合わせ、前回の記録にあるものは読み飛ばす。編集されて内容が変わったものは読み直す。
-- 権限エラー、レート制限、途中のページの失敗などで取得できなかった範囲があれば、そのリポジトリの境界を進めない。取得できた分から学びを反映してよいが、次回も同じ境界から取得する。
-- 境界を `今回の開始時刻` へ進めるのは、全ページの取得と、取得した項目すべての判定が終わったときだけにする。判定を保留した項目は、ID を記録に残したうえで進めてよい。
-- 取得できなかった対象と理由は、推測で埋めずに報告する。
-
-境界と読んだ項目は、同梱のスクリプトで非公開の状態ファイルに保てる。取得した項目を1行1件の JSON（`key` は種類と ID、`stamp` は更新日時。レビューは `submitted_at`）にして渡すと、未読と編集済みの `key` だけを `new` に返す。
+`candidates` は、対象の著者が書いた項目のうち、まだ判定していないもの（`new`）と、判定後に本文や状態が変わったもの（`changed`）を1行1件で返す。状態ファイルは書き換えない。
 
 ```sh
-gh api --paginate "repos/<owner>/<repo>/issues/comments?since=<境界>&per_page=100" \
-  --jq '.[] | {key: ("issue-comment:" + (.id | tostring)), stamp: .updated_at}' > items.jsonl
-python3 <my-kaizen のディレクトリ>/scripts/github_feedback_state.py \
-  --state <非公開の状態ファイル> --started-at <今回の開始時刻> < items.jsonl
+python3 state.py candidates --state <状態ファイル> --author <著者> \
+  --items issue-comment=issue-comment.json --items review-comment=review-comment.json --items review=review-<番号>.json
 ```
 
-- 初回は `--initial-boundary <境界>` を付ける。次回の `since` には状態ファイルの `boundary` を使う。
-- 取得できなかった範囲があれば `--failed` を付ける。境界は進まず、読めた項目だけが記録されるので、次回は同じ境界から取り直しても読んだ項目は繰り返されない。
-- 状態ファイルはリポジトリと著者の組ごとに分け、公開されない場所に置く。
+- `--items` は `issue-comment`、`review-comment`、`review` のどれかとファイルの組で、何度でも指定できる。
+- 判定済みかどうかは、種類と ID に、本文と状態から作った指紋を合わせて記録する。レビューは毎回すべて取得されるが、指紋が同じなら候補に出ない。本文が編集されたとき、状態が変わったとき（取り下げなど）は、もう一度候補に出る。
+- 候補の `url` から、その指摘が付いた PR・Issue の会話と、指している差分（`gh pr diff <番号> --repo <owner>/<repo>`）を読む。指摘は、差分やその後の修正と合わせて読まないと意味を取り違える。
+
+手順4・5で判定を終えた項目だけを、`key` を指定して確定する。保留にした項目も、ID を記録に残したうえで確定してよい。
+
+```sh
+python3 state.py confirm --state <状態ファイル> --author <著者> --items <同じ指定> --keys <key> [<key> ...]
+```
+
+すべての取得が成功し、候補が残っていないときだけ境界を進める。
+
+```sh
+python3 state.py advance --state <状態ファイル> --author <著者> --items <同じ指定> --started-at <今回の開始時刻>
+```
+
+未判定の項目が残っていれば、`advance` はそれを表示して終了コード1を返し、境界を保つ。途中で中断しても、確定していない項目は次回の同じ境界からの取得でまた候補に出る。前の版が作った状態ファイルもそのまま読める。
 
 ## 4. 誰の発言かを区別する
 
@@ -81,4 +92,4 @@ Bot アカウントの自動コメントは、人の指摘と分けて扱う。
 
 ## 報告
 
-対象と期間、取得した件数、取得できなかった範囲、反映した内容と反映先、保留した項目、進めた境界（進めなかった場合はその理由）を伝える。
+対象と期間、取得した件数、取得できなかった範囲、反映した内容と反映先、保留した項目、未判定のまま残した項目、進めた境界（進めなかった場合はその理由）を伝える。
