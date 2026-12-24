@@ -8,6 +8,7 @@
   },
   "files": [
     "opencode2/index.js",
+    "opencode2/knowledge-readback.js",
     "hooks/session-context.mjs",
     "skills/my-session/SKILL.md",
     "skills/my-settings/scripts/general_settings.py",
