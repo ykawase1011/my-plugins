@@ -20,11 +20,13 @@ test("Claude Code and Codex read the event folder's preferences at SessionStart"
   mkdirSync(other);
   writeFileSync(join(folder, ".my-plugins", "settings.json"), '{"outputFormat":"bullets","git":{"push":true}}');
   const load = (eventFolder) => JSON.parse(execFileSync(process.execPath, [script], {
-    cwd: other, input: JSON.stringify({ cwd: eventFolder }), encoding: "utf8",
+    cwd: other, input: JSON.stringify({ cwd: eventFolder, prompt: "synthetic-private-case" }), encoding: "utf8",
     env: { ...process.env, HOME: home },
   })).hookSpecificOutput.additionalContext;
-  assert.match(load(folder), /通常の返答は 箇条書き を既定/);
-  assert.doesNotMatch(load(folder), /"push"/);
+  const context = load(folder);
+  assert.match(context, /通常の返答は 箇条書き を既定/);
+  assert.match(context, /元の依頼と本人の最新指示、案件項目の現在の状態を照合/);
+  assert.doesNotMatch(context, /"push"|synthetic-private-case/);
   assert.equal(load(other), sessionContext());
 });
 
@@ -35,8 +37,10 @@ test("OpenCode adds my-session once per request and registers no idle review", a
     session: { hook: (name, callback) => { hooks[name] = callback; } },
   });
   assert.deepEqual(Object.keys(hooks), ["context"]);
-  const event = { system: [] };
+  const event = { system: [], prompt: { text: "synthetic-private-case" } };
   hooks.context(event);
   hooks.context(event);
   assert.deepEqual(event.system, [{ type: "text", text: sessionContext() }]);
+  assert.match(event.system[0].text, /元の依頼と本人の最新指示、案件項目の現在の状態を照合/);
+  assert.doesNotMatch(event.system[0].text, /synthetic-private-case/);
 });
